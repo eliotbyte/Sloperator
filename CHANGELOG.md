@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Linux.** Sloperator runs in X11 sessions and on KDE Plasma under Wayland: it sees the screen and the
   windows, uses the mouse and keyboard, types in any language on X11 (US English and Russian layouts under
   Wayland), stops on Pause/Break, waits while you use the mouse and keyboard, shows notifications, plays
-  sound and finds text with Tesseract. The README says how to set it up. The click log and the frame round
-  the screen aren't there yet.
+  sound and finds text with Tesseract. The README says how to set it up. The click log, the ring where it
+  clicked and the frame round the screen with its Pause/Break tag show as on Windows, and stay out of the
+  agent's screenshots.
 
 ## [1.5.1] - 2026-11-17
 ### Changed

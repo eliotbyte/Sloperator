@@ -70,6 +70,14 @@ public sealed class LinuxPlatform : IPlatformServices
             hasX = false;
         }
 
+        // The click log and the frame are X11 windows (through XWayland under KWin), taken off the
+        // screen for each capture, as neither X11 nor KWin can keep a window out of one.
+        if (hasX)
+        {
+            var overlay = new X11InputOverlay(Screen is KdeScreen kde ? kde.Bounds : null);
+            InputOverlay = overlay;
+            Screen = new OverlayHidingCapture(Screen, overlay);
+        }
         Input = new OverlayInputController(input, InputOverlay);
         if (EvdevHub.Available)
         {
@@ -114,6 +122,21 @@ public sealed class LinuxPlatform : IPlatformServices
     public IUserInput UserInput { get; } = NoUserInput.Instance;
     public IHostWindow HostWindow { get; }
     public IInputOverlay InputOverlay { get; } = NoInputOverlay.Instance;
+
+    /// <summary>A screen capture that takes the input overlay off the screen for each picture.</summary>
+    private sealed class OverlayHidingCapture(IScreenCapture inner, X11InputOverlay overlay) : IScreenCapture
+    {
+        public IReadOnlyList<ScreenRect> GetScreens() => inner.GetScreens();
+
+        public RawImage Capture(ScreenRect region, bool includeCursor)
+        {
+            using (overlay.Hidden())
+                return inner.Capture(region, includeCursor);
+        }
+
+        public IReadOnlyList<ScreenWindow> GetWindows() => inner.GetWindows();
+        public void BringToFront(ScreenWindow window) => inner.BringToFront(window);
+    }
     public INotifications? Notifications { get; } = SessionBus.Connection is not null ? new LinuxNotifications() : null;
     public ITextReader? Text { get; }
 

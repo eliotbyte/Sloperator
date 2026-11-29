@@ -6990,10 +6990,24 @@ can be seen and used, and the platform's name tells the model so).
   `aplay`, paused with SIGSTOP; find_text reads with Tesseract's TSV (`tesseract-ocr-eng`, `-rus`...);
   video and sound files are ffmpeg's. Releases carry the Windows exe only, so a Linux build doesn't
   update itself.
-- **Not done yet**: the click log and the frame round the screen (`IInputOverlay`), file previews,
-  PDF pages drawn by the OS, Office documents turned into PDFs, and ComfyUI's installer, which are
-  Windows'. Sloperator's own windows show in its screenshots: neither X11 nor KWin keeps a window out
-  of another program's picture of the screen.
+- **The click log and the frame** (`X11/X11InputOverlay`), under both: the same log, ring, frame and
+  Pause/Break tag as `WindowsInputOverlay`, drawn with Skia into X11 windows, through XWayland under
+  KWin. They are override-redirect (no frame, focus, taskbar or Alt+Tab; KWin's script leaves them
+  out, as they are neither normal windows nor dialogs), have an empty input shape (XFixes), so clicks
+  go through, and a 32-bit visual, so the compositor blends them by their alpha. Without a compositor
+  (`_NET_WM_CM_S0` unowned) the log is cut to its boxes by a bounding shape and there is no ring.
+  The log sits in the primary monitor's corner of `_NET_WORKAREA`, above the panel. Under KWin the
+  coordinates it gets are KWin's logical pixels and XWayland's are the screen's own: they are scaled
+  by the X root's width over KWin's workspace (1920 over 1536 on the laptop at 125%), as are the sizes,
+  asked of KWin every 5 s on the overlay's thread; under X11 sizes follow `Xft.dpi`. Neither X11 nor
+  KWin keeps a window out of a capture, so each capture (`OverlayHidingCapture`) unmaps them, waits
+  50 ms for the compositor to drop them and maps them back after: on the laptop (Kubuntu, KDE
+  Plasma on Wayland, 2026-11-29) the frame, tag, ring and log were all in a Spectacle shot taken while
+  they showed, none in one taken while hidden (52 ms to hide), and all back in the next. They blink off
+  for each screenshot the agent takes.
+- **Not done yet**: file previews, PDF pages drawn by the OS, Office documents turned into PDFs, and
+  ComfyUI's installer, which are Windows'. Sloperator's own windows show in its screenshots: neither
+  X11 nor KWin keeps a window out of another program's picture of the screen.
 - **Tests**: `LinuxPlatformTests` (the key tables, Tesseract's TSV, and against an X server the
   screen, pixels, mouse, typing and window list). `scripts/linux-x11-test.sh` runs them in a
   container with Xvfb, Openbox and xterm (Docker Desktop on Windows works).
