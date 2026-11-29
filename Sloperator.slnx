@@ -3,6 +3,7 @@
     <Project Path="src/Sloperator.App/Sloperator.App.csproj" />
     <Project Path="src/Sloperator.Cli/Sloperator.Cli.csproj" />
     <Project Path="src/Sloperator.Core/Sloperator.Core.csproj" />
+    <Project Path="src/Sloperator.Platform.Linux/Sloperator.Platform.Linux.csproj" />
     <Project Path="src/Sloperator.Platform.Windows/Sloperator.Platform.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">

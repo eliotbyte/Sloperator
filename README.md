@@ -41,8 +41,28 @@ model, to switch back to.
 If you still have no idea what to do, you can ask the free model to connect another model for you.\
 Same with MCPs, tell Sloperator what you want to be connected and it'll be done.
 
+## Linux
+Sloperator also runs on Linux: in an X11 session, and on KDE Plasma under Wayland (Kubuntu, Fedora KDE).
+There is no download yet: with the .NET 10 SDK, build it into a folder of your choice and start it from there.
+
+```bash
+dotnet publish src/Sloperator.App/Sloperator.App.csproj -c Release -r linux-x64 --self-contained -o ~/Sloperator
+~/Sloperator/Sloperator
+```
+
+To use the mouse and keyboard under Wayland, and for Pause/Break and the pause while you type
+anywhere, it needs the input devices. Run once, then restart the PC:
+
+```bash
+echo 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-sloperator-uinput.rules
+sudo usermod -aG input $USER
+```
+
+For finding text on screen install Tesseract (`sudo apt install tesseract-ocr tesseract-ocr-rus` for Russian too).
+Under Wayland it types with the keys of your layouts, US English and Russian for now.
+
 ## Building (you don't have to, download from [Releases](https://github.com/forcepusher/Sloperator/releases))
-You need Windows and the .NET 10 SDK.
+You need the .NET 10 SDK, on Windows or Linux (`publish.ps1` makes the Windows exe only).
 
 ```powershell
 dotnet build             # debug build, keeps its SloperatorData in .dev/

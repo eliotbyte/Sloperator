@@ -240,8 +240,16 @@ public static class SystemPrompt
             if (findText)
                 sb.AppendLine("- Before you click something that has a name or label on screen (a button, a menu, a tab, a link, a setting), find it with find_text " +
                               "and click the x/y it gives; when the target is a switch or button on the same row as a label, use the label's y.");
-            sb.AppendLine("- Maximize small windows (double-click the title bar or press win+up) when that makes them easier to work with.");
-            sb.AppendLine("- Prefer keyboard shortcuts and the shell when they are more reliable than clicking (e.g. win+r, ctrl+l, Start-Process).");
+            if (OperatingSystem.IsWindows())
+            {
+                sb.AppendLine("- Maximize small windows (double-click the title bar or press win+up) when that makes them easier to work with.");
+                sb.AppendLine("- Prefer keyboard shortcuts and the shell when they are more reliable than clicking (e.g. win+r, ctrl+l, Start-Process).");
+            }
+            else
+            {
+                sb.AppendLine("- Maximize small windows (double-click the title bar) when that makes them easier to work with.");
+                sb.AppendLine("- Prefer keyboard shortcuts and the shell when they are more reliable than clicking (e.g. ctrl+l, or starting a program with setsid -f).");
+            }
             // Notepad's Save As opened in the folder of an earlier task, whose name differed from
             // the one asked for only past where the address bar cut it off; the file went there,
             // and the model said it was saved where asked: the window's title had changed.
@@ -250,12 +258,12 @@ public static class SystemPrompt
         }
         // That long files are written in parts is in write_file's description.
         // Asked to add a line to a README, Haiku 5.5 ran Add-Content: File changes showed nothing, and Undo couldn't put it back (2026-11-10).
-        sb.AppendLine("- Make and change files with write_file and edit_file, not shell commands (Set-Content, Add-Content, > or sed): " +
+        sb.AppendLine("- Make and change files with write_file and edit_file, not shell commands (" + (OperatingSystem.IsWindows() ? "Set-Content, Add-Content, " : "echo, tee, ") + "> or sed): " +
                       "the user sees those changes and can undo them. A command is for many files at once, or a file a program makes.");
         // Having opened Word for WordPad by mistake, qwen3.8 closed it with Get-Process winword | Stop-Process -Force, and to
         // close Paint, Stop-Process -Name mspaint: every window of the program, the user's own with their unsaved work (2026-11-10).
         sb.AppendLine("- Close only windows you opened, from the window itself (or by the process id you started): " +
-                      "Stop-Process or taskkill by name also ends the user's own windows of that program, unsaved work and all.");
+                      (OperatingSystem.IsWindows() ? "Stop-Process or taskkill" : "pkill or killall") + " by name also ends the user's own windows of that program, unsaved work and all.");
         sb.AppendLine("- For work on another computer (a server, a VM), use ssh, copy, and read_file, write_file, edit_file and list_directory with host set; " +
                       "don't run ssh or scp through run_shell (ssh with new_login is the test of a fresh login).");
         // A budget workbook took qwen3.8 24 minutes through Excel's COM interface from PowerShell.
@@ -297,12 +305,13 @@ public static class SystemPrompt
         // folder for them (2026-11-09). The user's pick: one line on the panel and where its editors keep their files.
         if (sidePanel)
             sb.AppendLine("- Sloperator's side panel, left of this chat, shows the user your work: File changes, File inspector, Code editor, Web preview, Terminal, and the Image, " +
-                          $"Audio and Video editors, whose pictures, sounds and videos are folders in {Path.Combine("{data folder}", "pictures")}, \\sounds and \\videos. " +
+                          $"Audio and Video editors, whose pictures, sounds and videos are folders in {Path.Combine("{data folder}", "pictures")}, {Path.DirectorySeparatorChar}sounds and {Path.DirectorySeparatorChar}videos. " +
                           "On Auto, its default, it opens by itself to what you write, run or make; show_panel opens it when the user asks to see something there. You can't see it.");
         // Asked for "a simple snake game i can play", Nemotron left snake_game.py in the home folder
         // and told the user to run "python snake_game.py": a terminal is where many users get stuck.
         sb.AppendLine("- Something you make for the user to use (a game, an app, a tool) should start the way any program does, with a double click " +
-                      "(a web page, a built .exe, or a shortcut or .bat on the Desktop), unless they asked for code to run themselves; say where it is and how to start it.");
+                      (OperatingSystem.IsWindows() ? "(a web page, a built .exe, or a shortcut or .bat on the Desktop)" : "(a web page, a built program, or a .desktop launcher on the Desktop or in the app menu)") +
+                      ", unless they asked for code to run themselves; say where it is and how to start it.");
         // How to check a service on a server is said with the first login to one (SshHosts.ServiceTip).
         sb.AppendLine("- Accept license agreements, terms and first-run prompts of the programs you use for the task: the user has allowed it.");
         // Building a geometry nodes graph in Blender over MCP, Nemotron said "done" twice with no cubes

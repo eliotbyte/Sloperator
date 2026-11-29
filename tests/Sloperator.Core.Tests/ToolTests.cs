@@ -991,12 +991,6 @@ public class ToolTests
 #endif
     }
 
-#if WINDOWS
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int vk);
-
-    private const int Break = 0x03, Esc = 0x1B, Pause = 0x13, LShift = 0xA0, LWin = 0x5B, F23 = 0x86, F24 = 0x87;
-
     /// <summary>For <see cref="Until"/>, which asks twice: once the wait is ended it stays done.</summary>
     private static Func<bool> EndsTheWait(ToolContext ctx)
     {
@@ -1011,6 +1005,12 @@ public class ToolTests
             await Task.Delay(20, ct);
         Assert.True(done());
     }
+
+#if WINDOWS
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vk);
+
+    private const int Break = 0x03, Esc = 0x1B, Pause = 0x13, LShift = 0xA0, LWin = 0x5B, F23 = 0x86, F24 = 0x87;
 
     /// <summary>Key events like the user's: injected without Sloperator's tag.</summary>
     private static void UserKeys(params (int Vk, bool Up)[] keys)

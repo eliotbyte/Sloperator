@@ -80,6 +80,8 @@ paths.EnsureCreated();
 var settings = new SettingsStore(paths).Load();
 #if WINDOWS
 IPlatformServices platform = new Sloperator.Platform.Windows.WindowsPlatform();
+#elif LINUX
+IPlatformServices platform = new Sloperator.Platform.Linux.LinuxPlatform();
 #else
 IPlatformServices platform = new UnsupportedPlatform();
 #endif
