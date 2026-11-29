@@ -59,6 +59,8 @@ sudo usermod -aG input $USER
 ```
 
 For finding text on screen install Tesseract (`sudo apt install tesseract-ocr tesseract-ocr-rus` for Russian too).
+For SVG and 3D pictures and clips install Chrome or Chromium; for sound and video, ffmpeg (`sudo apt install ffmpeg`).
+The Web preview panel and ComfyUI's one-click install are Windows only.
 Under Wayland it types with the keys of your layouts, US English and Russian for now.
 
 ## Building (you don't have to, download from [Releases](https://github.com/forcepusher/Sloperator/releases))
