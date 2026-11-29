@@ -518,14 +518,37 @@ internal sealed partial class PdfWriter
             ("/usr/share/fonts/truetype/dejavu", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans-Oblique.ttf", "DejaVuSans-BoldOblique.ttf", "DejaVuSansMono.ttf"),
             ("/System/Library/Fonts/Supplemental", "Arial.ttf", "Arial Bold.ttf", "Arial Italic.ttf", "Arial Bold Italic.ttf", "Courier New.ttf"),
         ];
+        // PdfPig can't write some fonts (DejaVu Sans Mono: "An item with the same key has already been
+        // added", 2026-11-29 on Kubuntu): each is tried in a page of its own first, and another monospaced
+        // one of the system's, or the family's regular, takes the place of one it can't.
+        string[] monos = ["/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoMono-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf"];
         foreach (var f in families)
         {
-            string? Find(string name) => File.Exists(Path.Combine(f.Dir, name)) ? Path.Combine(f.Dir, name) : null;
+            string? Find(string name) => Path.Combine(f.Dir, name) is var path && File.Exists(path) && Writable(path) ? path : null;
             if (Find(f.Regular) is { } regular)
-                return new FontFiles(regular, Find(f.Bold), Find(f.Italic), Find(f.BoldItalic), Find(f.Mono));
+                return new FontFiles(regular, Find(f.Bold), Find(f.Italic), Find(f.BoldItalic),
+                    Find(f.Mono) ?? monos.FirstOrDefault(m => File.Exists(m) && Writable(m)));
         }
         return null;
     });
+
+    /// <summary>Whether PdfPig can embed the font in a PDF.</summary>
+    private static bool Writable(string file)
+    {
+        try
+        {
+            using var builder = new PdfDocumentBuilder();
+            var font = builder.AddTrueTypeFont(File.ReadAllBytes(file));
+            builder.AddPage(100, 100).AddText("Ab1 é", 10, new PdfPoint(10, 50), font);
+            builder.Build();
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     [GeneratedRegex(@"\s+|\S+")]
     private static partial Regex Token();
