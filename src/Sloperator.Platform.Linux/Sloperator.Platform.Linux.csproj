@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The app's icon, for the desktop file KDE's task manager takes a window's icon from. -->
+    <EmbeddedResource Include="..\Sloperator.App\Assets\sloperator.png" LogicalName="Sloperator.Linux.icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Sloperator.Core.Tests" />
   </ItemGroup>
 

@@ -292,15 +292,18 @@ internal sealed class KdeScreen(KWinScripts scripts) : IScreenCapture
         {
             if (Environment.ProcessPath is not { } exe || Path.GetFileNameWithoutExtension(exe) is "dotnet")
                 return;
-            var dir = Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } data ? data
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share"), "applications");
+            var share = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } data ? data
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+            var dir = Path.Combine(share, "applications");
             var file = Path.Combine(dir, "dev.sloperator.Sloperator.desktop");
+            // KDE's task manager shows the icon of the desktop file it matches a window to, not the window's own.
+            var icon = Icon(Path.Combine(share, "icons", "hicolor", "256x256", "apps", "dev.sloperator.Sloperator.png")) ?? "utilities-terminal";
             var text = $"""
                 [Desktop Entry]
                 Type=Application
                 Name=Sloperator
                 Exec="{exe}"
-                Icon=utilities-terminal
+                Icon={icon}
                 Terminal=false
                 Categories=Utility;
                 X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
@@ -311,9 +314,40 @@ internal sealed class KdeScreen(KWinScripts scripts) : IScreenCapture
                     return;
                 Directory.CreateDirectory(dir);
                 File.WriteAllText(file, text);
+                // KDE reads desktop files from its cache (sycoca), which didn't notice the new one by
+                // itself: the task manager went on showing the old icon until it was rebuilt.
+                foreach (var tool in new[] { "kbuildsycoca6", "kbuildsycoca5" })
+                {
+                    if (!LinuxPlatform.OnPath(tool))
+                        continue;
+                    try { Process.Start(new ProcessStartInfo(tool) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true })?.Dispose(); }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    break;
+                }
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
+        }
+
+        /// <summary>Sloperator's icon (the app's 256 px PNG, built in) written to <paramref name="path"/>; null where it can't be.</summary>
+        private static string? Icon(string path)
+        {
+            try
+            {
+                using var stream = typeof(DesktopFile).Assembly.GetManifestResourceStream("Sloperator.Linux.icon.png");
+                if (stream is null)
+                    return null;
+                using var bytes = new MemoryStream();
+                stream.CopyTo(bytes);
+                if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes.ToArray()))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    File.WriteAllBytes(path, bytes.ToArray());
+                }
+                return path;
+            }
+            catch (IOException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
         }
     }
 }
