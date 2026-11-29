@@ -6971,7 +6971,12 @@ can be seen and used, and the platform's name tells the model so).
   `internalId`. Pictures come from `org.kde.KWin.ScreenShot2.CaptureWorkspace` through a pipe (raw
   QImage pixels, BGRA), which KWin allows to programs whose desktop file lists the interface in
   `X-KDE-DBUS-Restricted-Interfaces`: Sloperator writes `dev.sloperator.Sloperator.desktop` with its
-  executable on start (not when run as `dotnet Sloperator.dll`). Refused, it takes them with
+  executable on start (not when run as `dotnet Sloperator.dll`). KDE's task manager shows the icon
+  of the desktop file it matches a window to, not the window's own (`_NET_WM_ICON`): with
+  `Icon=utilities-terminal` Sloperator had a console's icon in the taskbar. The file now names the
+  app's PNG (built into the Linux backend), written to `~/.local/share/icons/hicolor/256x256/apps`,
+  and a changed file is followed by `kbuildsycoca6`, as the taskbar kept the old icon until KDE's
+  cache was rebuilt (2026-11-29). Refused, it takes them with
   Spectacle (`spectacle -b -n -f -o`), slower. Coordinates are KWin's logical pixels.
   Input is two uinput devices, a keyboard and an absolute pointer like a VM's tablet whose axes KWin
   maps onto its whole workspace. Text goes as key presses: under Wayland a program can't send a
@@ -7010,4 +7015,19 @@ can be seen and used, and the platform's name tells the model so).
   X11 nor KWin keeps a window out of another program's picture of the screen.
 - **Tests**: `LinuxPlatformTests` (the key tables, Tesseract's TSV, and against an X server the
   screen, pixels, mouse, typing and window list). `scripts/linux-x11-test.sh` runs them in a
-  container with Xvfb, Openbox and xterm (Docker Desktop on Windows works).
+  container with Xvfb, Openbox and xterm (Docker Desktop on Windows works). Both test projects pass on
+  Linux (Kubuntu, 2026-11-29: Core 1596 passed and 83 skipped, App 465 and 2, several runs in a row):
+  tests of what only Windows has (cmd.exe, `C:\` paths, junctions, the exe's update, Windows' PDF
+  renderer, WebView2) skip elsewhere (`Assert.SkipUnless(OperatingSystem.IsWindows(), …)`). The
+  stand-in HTTP servers start through `TestListener`, and are closed with `Close` alone: on Linux .NET's
+  own HttpListener lets go of its port again on a `Close` after `Stop`, binding it anew, which failed
+  ("Address already in use") when another test had the port by then.
+- **Found on Linux, fixed for all**: PdfPig can't embed DejaVu Sans Mono ("An item with the same key
+  has already been added"), so every PDF with Unicode text failed to write; each system font is now
+  tried in a page of its own first, and Liberation Mono or Noto Mono, or the regular font, stands in
+  (`PdfWriter.Writable`). File paths in a reply (`FileMentions`) were looked for on Windows only; on
+  Linux and macOS /…, ~/… and file:// paths are found too. `ComfyHub.InstallAsync` refused on
+  Linux before looking for a ComfyUI the user runs or has. `FfmpegDecoder.Program` told a second
+  caller there was no ffmpeg while the first was still looking for it: the Audio editor said "Nothing
+  on this PC can play this sound" now and then. The Web preview says it is Windows only, not to
+  install WebView2.

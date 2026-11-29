@@ -1870,6 +1870,7 @@ public class AgentSessionTests
     [Fact]
     public void Sloperators_own_prompt_is_its_text_with_the_words_in_braces_filled_in()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         ScreenSpace[] screens = [new ScreenSpace(new ScreenRect(0, 0, 2560, 1440), (1280, 720))];
         var text = SystemPrompt.Text(screen: true, webSearch: true, toolsDirectory: true, scratchDirectory: true, madeDirectory: true, sidePanel: true);
         Assert.All(SystemPrompt.Markers, marker => Assert.Contains(marker, text));

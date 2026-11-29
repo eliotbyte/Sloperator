@@ -231,6 +231,7 @@ public class FolderIndexTests : IDisposable
     [Fact]
     public void A_junction_is_not_walked_and_a_linked_file_has_its_targets_size()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Makes a junction with cmd.exe.");
         var project = Path.Combine(_dir, "proj");
         Write("proj/src/Player.cs", "class Player {}");
         var big = Write("elsewhere/big.txt", new string('x', 5000));
@@ -561,6 +562,7 @@ public class FolderIndexTests : IDisposable
     [Fact]
     public async Task A_project_the_model_goes_into_without_indexing_gets_one_note()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "A PowerShell command with Windows paths.");
         var project = Path.Combine(_dir, "big");
         Directory.CreateDirectory(Path.Combine(project, ".git"));
         for (var i = 0; i < ProjectNudge.MinFiles; i++)
@@ -828,6 +830,7 @@ public class FolderIndexTests : IDisposable
     [Fact]
     public void The_tool_is_offered_and_the_prompt_says_to_index_first()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         var registry = ToolRegistry.CreateDefault(includeScreenTools: false);
         Assert.IsType<IndexFolderTool>(registry.Find("index_folder"));
         Assert.Equal(ToolRisk.ReadOnly, registry.Find("index_folder")!.Risk);

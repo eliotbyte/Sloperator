@@ -15,13 +15,9 @@ public class WebToolsTests
     {
         // Kept for ever, a local server's page fetched again after a change came back as it had
         // been the first time.
-        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
-        probe.Start();
-        var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        using var listener = new System.Net.HttpListener();
-        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-        listener.Start();
+        var (listener, address) = TestListener.Start();
+        using var stopListener = listener;
+        var port = address.Port;
         var served = 0;
         _ = Task.Run(async () =>
         {
@@ -39,7 +35,7 @@ public class WebToolsTests
         Assert.Contains("Build number 1", (await WebPage.ReadAsync(url, null, TestContext.Current.CancellationToken)).Text);
         Assert.Contains("Build number 1", (await WebPage.ReadAsync(url, null, TestContext.Current.CancellationToken, TimeSpan.FromMinutes(15))).Text);
         Assert.Contains("Build number 2", (await WebPage.ReadAsync(url, null, TestContext.Current.CancellationToken, TimeSpan.Zero)).Text);
-        listener.Stop();
+        listener.Close();
     }
 
     [Fact]
@@ -88,13 +84,9 @@ public class WebToolsTests
     public async Task A_page_that_takes_too_long_to_take_apart_is_given_up()
     {
         // AngleSharp took five minutes over a page nested 200,000 deep; the limit is 30 seconds, here a fraction of one.
-        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
-        probe.Start();
-        var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        using var listener = new System.Net.HttpListener();
-        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-        listener.Start();
+        var (listener, address) = TestListener.Start();
+        using var stopListener = listener;
+        var port = address.Port;
         var body = System.Text.Encoding.UTF8.GetBytes("<html><body>" + string.Concat(Enumerable.Repeat("<div>", 60_000)) + "deep</body></html>");
         _ = Task.Run(async () =>
         {
@@ -118,7 +110,7 @@ public class WebToolsTests
         finally
         {
             WebPage.ParseLimit = limit;
-            listener.Stop();
+            listener.Close();
         }
     }
 

@@ -98,6 +98,7 @@ public class FileChangesTests : IDisposable
     [Fact]
     public async Task What_a_command_changes_is_not_listed()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs cmd.exe.");
         // A watched folder can't tell a command's writes from other programs': a Claude Code beside
         // Sloperator rewrote .claude.json in the home folder during a command's sleep, and it was listed.
         var settings = Path.Combine(_root, ".claude.json");
@@ -176,6 +177,7 @@ public class FileChangesTests : IDisposable
     [Fact]
     public void Paths_share_their_deepest_folder()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         Assert.Equal(@"C:\a", FileChanges.CommonFolder([@"C:\a\b\x.cs", @"C:\a\c.cs"]));
         Assert.Equal(@"C:\a\b", FileChanges.CommonFolder([@"C:\a\b\x.cs"]));
         Assert.Equal(@"C:\", FileChanges.CommonFolder([@"C:\a\x.cs", @"C:\ab\y.cs"]));

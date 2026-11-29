@@ -88,6 +88,7 @@ public sealed class StoryboardTests : IDisposable
     [Fact]
     public void A_shot_deleted_takes_its_files_and_leaves_the_frame_the_next_one_starts_on()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         var board = Storyboard.Parse("""
             {"frames": [{"id": "f1", "prompt": "a fox"}, {"id": "f2", "prompt": "in the air"}, {"id": "f3", "prompt": "landed"}],
              "shots": [{"id": "s1", "name": "leap", "first": "f1", "last": "f2", "prompt": "it leaps"},
@@ -1519,7 +1520,8 @@ public sealed class VideoReferencesTests : IDisposable
         Png(Path.Combine(board.ReferencesFolder, "Street", "b.png"), 64, 64);
         Png(Path.Combine(board.ReferencesFolder, "Street", "a.png"), 64, 64);
         Assert.Equal(front, board.ReferenceFile("mira/Front"));
-        Assert.Equal(front, board.ReferenceFile("mira/front.jpg"), StringComparer.OrdinalIgnoreCase);
+        if (OperatingSystem.IsWindows()) // file names have case elsewhere
+            Assert.Equal(front, board.ReferenceFile("mira/front.jpg"), StringComparer.OrdinalIgnoreCase);
         Assert.Equal(front, board.ReferenceFile("References/mira/Front.jpg"));
         Assert.Equal(front, board.ReferenceFile("Front.jpg")); // without its folder
         Assert.Equal(front, board.ReferenceFile(front));

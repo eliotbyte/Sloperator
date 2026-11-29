@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clicked and the frame round the screen with its Pause/Break tag show as on Windows, and stay out of the
   agent's screenshots.
 
+### Fixed
+- **PDFs with letters beyond plain English** were not written on Linux; they are now.
+- **The Audio editor** at times said "Nothing on this PC can play this sound" of a sound it could play.
+
 ## [1.5.1] - 2026-11-17
 ### Changed
 - **Auto's card in the chat says what it did and why, in full.** Its line reads "Picked claude-sonnet-5-5 at Medium

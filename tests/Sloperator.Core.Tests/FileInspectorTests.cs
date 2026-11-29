@@ -191,6 +191,7 @@ public class PdfPagesTests : IDisposable
     [Fact]
     public void Pages_are_counted_sized_and_drawn()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Draws PDF pages with Windows' PDF renderer.");
         var builder = new UglyToad.PdfPig.Writer.PdfDocumentBuilder();
         var first = builder.AddPage(200, 100);
         first.DrawRectangle(new UglyToad.PdfPig.Core.PdfPoint(0, 0), 100, 100, 1, fill: true);
@@ -211,6 +212,7 @@ public class PdfPagesTests : IDisposable
     [Fact]
     public void An_area_of_a_page_is_drawn_alone_and_sharp()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Draws PDF pages with Windows' PDF renderer.");
         var builder = new UglyToad.PdfPig.Writer.PdfDocumentBuilder();
         var page = builder.AddPage(200, 100);
         // Black on the left half (PDF's y counts from the bottom).
@@ -234,6 +236,7 @@ public class PdfPagesTests : IDisposable
     [Fact]
     public void A_file_that_is_not_a_PDF_says_so()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Draws PDF pages with Windows' PDF renderer.");
         var path = Path.Combine(_dir, "fake.pdf");
         File.WriteAllText(path, "not a pdf");
         Assert.Throws<InvalidDataException>(() => PdfPages.Open(path));

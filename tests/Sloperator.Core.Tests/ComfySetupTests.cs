@@ -16,7 +16,7 @@ namespace Sloperator.Core.Tests;
 /// </summary>
 internal sealed class FileServer : IDisposable
 {
-    private readonly HttpListener _listener = new();
+    private readonly HttpListener _listener;
     private readonly Task _loop;
 
     public Uri Url { get; }
@@ -28,13 +28,7 @@ internal sealed class FileServer : IDisposable
 
     public FileServer()
     {
-        var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        Url = new Uri($"http://127.0.0.1:{port}/");
-        _listener.Prefixes.Add(Url.ToString());
-        _listener.Start();
+        (_listener, Url) = TestListener.Start();
         _loop = Task.Run(LoopAsync);
     }
 
@@ -100,8 +94,7 @@ internal sealed class FileServer : IDisposable
 
     public void Dispose()
     {
-        _listener.Stop();
-        _listener.Close();
+        _listener.Close(); // alone: Stop and then Close lets go of the port twice on Linux, the second time binding it again
         try { _loop.Wait(2000); } catch (AggregateException) { }
     }
 }
@@ -291,6 +284,7 @@ public class ComfyFindTests : IDisposable
     [Fact]
     public void Portable_builds_installs_with_a_venv_and_launchers_installs_are_found()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         // A portable folder on the last level looked at: its ComfyUI folder is one deeper.
         var portable = Code(@"AI\Tools\ComfyUI_windows_portable\ComfyUI", @"AI\Tools\ComfyUI_windows_portable\python_embeded\python.exe");
         var venv = Code(@"Projects\ComfyUI", @"Projects\ComfyUI\venv\Scripts\python.exe");
@@ -311,6 +305,7 @@ public class ComfyFindTests : IDisposable
     [Fact]
     public void A_folder_named_by_the_user_is_any_of_its_levels()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         var code = Code(@"ComfyUI_windows_portable\ComfyUI", @"ComfyUI_windows_portable\python_embeded\python.exe");
         Assert.Equal(code, ComfyInstall.FromFolder(Path.Combine(_root, "ComfyUI_windows_portable"))!.CodeDir);
         Assert.Equal(code, ComfyInstall.FromFolder(code)!.CodeDir);
@@ -748,7 +743,8 @@ public class ComfyModelToolTests : IDisposable
         var ctx = new ToolContext { Platform = new FakePlatform(), Settings = new AgentSettings(), WorkingDirectory = _home };
         Assert.Null(ComfyTool.Folder(new JsonObject { ["folder"] = "SloperatorData/tools/" }, ctx));
         Assert.Null(ComfyTool.Folder(new JsonObject(), ctx));
-        Assert.Equal(Path.Combine(_home, "Apps", "comfy"), ComfyTool.Folder(new JsonObject { ["folder"] = @"Apps\comfy" }, ctx));
+        if (OperatingSystem.IsWindows())
+            Assert.Equal(Path.Combine(_home, "Apps", "comfy"), ComfyTool.Folder(new JsonObject { ["folder"] = @"Apps\comfy" }, ctx));
     }
 
     [Fact]

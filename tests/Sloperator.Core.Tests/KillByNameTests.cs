@@ -32,6 +32,7 @@ public sealed class KillByNameTests
     [Fact]
     public async Task Run_shell_ends_no_program_by_name_while_the_user_has_windows_of_it()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs cmd.exe.");
         var since = new List<(string, DateTime)>();
         var ctx = new ToolContext
         {

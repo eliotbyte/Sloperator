@@ -69,6 +69,7 @@ public sealed class AppPathsTests : IDisposable
     [Fact]
     public void While_an_earlier_version_holds_Data_the_start_keeps_to_it_and_a_later_one_moves_it()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Relies on Windows locking a library in use.");
         Directory.CreateDirectory(Path.Combine(Old, "runtime"));
         var library = Path.Combine(Old, "runtime", "libSkiaSharp.dll");
         File.WriteAllText(library, "");
