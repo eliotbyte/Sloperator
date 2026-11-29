@@ -33,6 +33,7 @@ public sealed class PictureFolderTests : IDisposable
     [Fact]
     public void A_new_picture_can_have_a_name_from_the_start_and_one_is_renamed_with_its_versions()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows file names (a colon is allowed elsewhere).");
         // Named as a file dropped on the panel is: safe as a folder's name, numbered when taken.
         var harbour = PictureFolder.Folders.New(_dir, "harbour");
         Assert.Equal("harbour", Path.GetFileName(harbour));

@@ -12,7 +12,7 @@ namespace Sloperator.Core.Tests;
 /// <summary>A small ComfyUI on 127.0.0.1: a few node types, a queue that finishes each job at the second look, and files on disk.</summary>
 internal sealed class FakeComfyServer : IDisposable
 {
-    private readonly HttpListener _listener = new();
+    private readonly HttpListener _listener;
     private readonly Task _loop;
     private readonly Dictionary<string, int> _looks = [];
 
@@ -97,21 +97,10 @@ internal sealed class FakeComfyServer : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(CodeDir, "custom_nodes"));
         Directory.CreateDirectory(OutputDir);
-        var port = FreePort();
-        Url = new Uri($"http://127.0.0.1:{port}/");
-        _listener.Prefixes.Add(Url.ToString());
-        _listener.Start();
+        (_listener, Url) = TestListener.Start();
         _loop = Task.Run(LoopAsync);
     }
 
-    private static int FreePort()
-    {
-        var l = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        var port = ((IPEndPoint)l.LocalEndpoint).Port;
-        l.Stop();
-        return port;
-    }
 
     private async Task LoopAsync()
     {
@@ -273,8 +262,7 @@ internal sealed class FakeComfyServer : IDisposable
     {
         if (_disposed) return; // a test may stop it early, as a server gone
         _disposed = true;
-        _listener.Stop();
-        _listener.Close();
+        _listener.Close(); // alone: Stop and then Close lets go of the port twice on Linux, the second time binding it again
         try { _loop.Wait(2000); } catch (AggregateException) { }
         try { Directory.Delete(Root, recursive: true); } catch (IOException) { }
     }
@@ -553,6 +541,7 @@ public class ComfyWorkflowTests
     [Fact]
     public void Only_files_with_sound_in_the_output_folder_are_heard()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         // Lines as MediaPreview writes them.
         Assert.True(ComfyTool.HasSound(@"C:\out\video\wave_00001_.mp4: video 704x1280, 121 frames at 24 fps (5.0 s), with sound (48 kHz stereo), 1.6 MB, its sound peak -4.8 dBFS, average -27 dBFS"));
         Assert.True(ComfyTool.HasSound(@"C:\out\Anton_greeting_00001.flac: sound 1.9 s, 48 kHz mono, peak -3.3 dBFS, average -21 dBFS, 93 KB"));
@@ -609,6 +598,7 @@ public class ComfyWorkflowTests
     [Fact]
     public void Full_local_paths_in_file_inputs_are_found_for_upload()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         var wf = Load("""{"1": {"class_type": "LoadImage", "inputs": {"image": "C:\\pics\\cat.png"}}, "2": {"class_type": "LoadImage", "inputs": {"image": "example.png"}}}""");
         var files = wf.LocalFiles(Library, p => p);
         Assert.Equal([("1", "image", @"C:\pics\cat.png")], files);

@@ -111,6 +111,7 @@ public sealed class CodeEditorTests : IDisposable
     [Fact]
     public void The_model_gets_the_lines_whole_and_numbered()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         var (via, context) = CodeEditorViewModel.Told((31, 32, "for (var i = 0;\n        {", false), @"C:\game\src\Game.cs", unsaved: false,
             ["        for (var i = 0; i < 3; i++)", "        {"]);
 

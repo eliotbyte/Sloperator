@@ -43,6 +43,7 @@ public class ReadFileTests : IDisposable
     [Fact]
     public void A_program_started_while_a_picture_is_open_does_not_hold_the_file()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Starts cmd.exe.");
         // Skia opening the path itself gave the child process its handle: the delete below failed
         // until ping ended, and the picture test above failed now and then the same way.
         var path = Path.Combine(_dir, "small.png");

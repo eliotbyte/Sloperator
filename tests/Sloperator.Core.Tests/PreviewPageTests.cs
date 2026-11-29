@@ -30,6 +30,7 @@ public sealed class PreviewPageTests : IDisposable
     [Fact]
     public void The_address_and_the_file_go_both_ways()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         var folder = Path.Combine(_dir, "My game");
         var page = Path.Combine(folder, "levels", "level 1.html");
         var address = PreviewPage.Address(page, folder);

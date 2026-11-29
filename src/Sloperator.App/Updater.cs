@@ -34,8 +34,11 @@ public sealed partial class Updater : ObservableObject
     /// <summary>The running exe; null when it can't be told.</summary>
     private static string? Exe => Environment.ProcessPath;
 
-    /// <summary>Only the single-file exe publish.ps1 makes updates itself: a debug or folder build would be replaced by the exe alone.</summary>
-    private static bool Updatable => PortableRuntime.SingleFile && Exe is not null;
+    /// <summary>
+    /// Only the single-file exe publish.ps1 makes updates itself: a debug or folder build would be replaced by the exe alone.
+    /// Releases carry the Windows exe only, so a Linux build doesn't update itself.
+    /// </summary>
+    private static bool Updatable => OperatingSystem.IsWindows() && PortableRuntime.SingleFile && Exe is not null;
 
     private static Version Running =>
         (Exe is { } exe ? SelfUpdate.FileVersion(exe) : null) ?? typeof(Updater).Assembly.GetName().Version ?? new Version(0, 0);

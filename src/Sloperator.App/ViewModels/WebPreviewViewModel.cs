@@ -110,6 +110,17 @@ public sealed partial class WebPreviewViewModel : ObservableObject, IFilePanel
     /// <summary>The page loaded as the view says: the number of loads, so a capture or pick tells its page from the next.</summary>
     private int _loads;
 
+    /// <summary>Why the page's buttons are greyed when there is no WebView2: on Windows it may be got, elsewhere there is none.</summary>
+    public static string MissingTip => OperatingSystem.IsWindows() ? "WebView2 isn't installed" : "Web preview works on Windows only";
+
+    /// <summary>What the panel says in place of the page without WebView2.</summary>
+    public static string MissingText => OperatingSystem.IsWindows()
+        ? "Web preview shows pages with Microsoft's WebView2, which isn't installed on this PC. Install the Evergreen runtime, then open the panel again."
+        : "Web preview shows pages with Microsoft's WebView2, which is Windows only. Open the page in your browser instead.";
+
+    /// <summary>Whether WebView2 can be got for this system (Windows only).</summary>
+    public static bool CanGetRuntime => OperatingSystem.IsWindows();
+
     /// <summary>What the panel's middle says with no page, or when WebView2 is missing.</summary>
     public string EmptyText => "Open a web page, or have the agent make one: with Watch on, it shows here as it is written.";
 
@@ -156,7 +167,7 @@ public sealed partial class WebPreviewViewModel : ObservableObject, IFilePanel
 
     private bool CanReload() => HasFile && !Missing;
 
-    public string ReloadTip => Missing ? "WebView2 isn't installed" : HasFile ? "Load the page again" : "Open a page first";
+    public string ReloadTip => Missing ? MissingTip : HasFile ? "Load the page again" : "Open a page first";
 
     /// <summary>
     /// The view went to <paramref name="address"/> (the page's own link, the user's click in it): its file
@@ -318,7 +329,7 @@ public sealed partial class WebPreviewViewModel : ObservableObject, IFilePanel
 
     public bool CanFreeze => _chat is not null && HasFile && !Missing;
 
-    public string AreaTip => Missing ? "WebView2 isn't installed" : HasFile ? "Freeze the page to drag over a part of it" : "Open a page first";
+    public string AreaTip => Missing ? MissingTip : HasFile ? "Freeze the page to drag over a part of it" : "Open a page first";
 
     /// <summary>The page frozen while Area is on; null otherwise.</summary>
     [ObservableProperty]

@@ -8076,6 +8076,9 @@ versions (EV certificates no longer skip it, Microsoft, 2026).
   host-window handling, Pause/Break, and what Windows itself has in place of a library: video and
   sound (Media Foundation), PDF pages, text recognition, notifications, file previews and signature
   checks (COM and WinRT called through their vtables, `ComAbi`). Only referenced when building on Windows.
+- `src/Sloperator.Platform.Linux` (net10.0): X11 (Xlib, XTest, XRandR, XFixes) and KDE Plasma on Wayland
+  (KWin over D-Bus, uinput), the user's own input from evdev, notifications, sound and text recognition
+  (see "Linux"). Only referenced when building on Linux.
 - `src/Sloperator.Cli`: headless runner for trying tasks and models; its options are in `Program.cs`'s first lines and
   `--help`. A first word that starts with `--` and isn't an option is refused, not sent: "--help" went to the model as
   a task, which answered it (2026-11-10).
@@ -8086,5 +8089,93 @@ versions (EV certificates no longer skip it, Microsoft, 2026).
 - `tests/Sloperator.ChatLab`: the chat lab for `chat-test.ps1`: the look-alike sites, the scripted people, the scenarios and their checks.
 - `scripts/`: `publish.ps1` (portable build), `agent-tasks.ps1` (real desktop task suite), `game2048-test.ps1` (long self-testing run, judged by `game2048-check.mjs`) and `unity2048-test.ps1` (the same game in Unity), `comfy-test.ps1` (pictures, video, sound and music with ComfyUI), `index-bench.ps1` (the folder index benchmark), `make-icon.ps1` (the app icon), `sysadmin-vm.ps1` / `sysadmin-test.ps1` with the tickets in `sysadmin/tasks/` (the sysadmin benchmark), and `chat-test.ps1` (the chat stand-in benchmark).
 
-Linux and macOS ports need an `IPlatformServices` implementation (screen, input, windows); the rest
-of the code is already cross-platform.
+A macOS port needs an `IPlatformServices` implementation (screen, input, windows); the rest of the
+code is already cross-platform.
+
+## Linux
+`LinuxPlatform` picks its parts by the session it starts in: `WAYLAND_DISPLAY` or
+`XDG_SESSION_TYPE=wayland` with KWin on the session bus is KDE Plasma on Wayland, anything with a
+`DISPLAY` otherwise is X11 (on another Wayland desktop that is XWayland: only X11 programs' windows
+can be seen and used, and the platform's name tells the model so).
+
+- **X11** (`X11/`): monitors from XRandR (`XRRGetMonitors`), pictures from the root window
+  (`XGetImage`, 32 bits a pixel, BGRX), the pointer drawn in from XFixes, windows from EWMH
+  (`_NET_CLIENT_LIST_STACKING` reversed, so the frontmost first; minimized, other desktops', docks and
+  the desktop left out; bounds with `_NET_FRAME_EXTENTS`; the program from `_NET_WM_PID` and
+  `/proc/<pid>/comm`). Raising and activating go as a pager's requests to the window manager
+  (`_NET_RESTACK_WINDOW`, `_NET_ACTIVE_WINDOW`, source 2), which it doesn't refuse as it may an
+  app's. Input is XTest. Text goes by keysym: a character the active group has goes by its key and
+  level (Shift, AltGr), one it hasn't on the highest key code with nothing on it, mapped to it for the
+  moment (`XChangeKeyboardMapping`), as xdotool does; "Hello, *world* Привет ёЁ №1" typed into xterm
+  comes out whole on a US-only layout. Xlib's default error handler ends the process, so a no-op
+  one is set: a window closing between two calls is common.
+- **KDE Plasma on Wayland** (`Kde/`, `Uinput/`): a Wayland compositor gives no program another's
+  windows, pictures or input, so KWin is asked. Screens, windows (`workspace.stackingOrder`), the
+  active window and the pointer come from a KWin script (`KWinScripts`): written to a temp file,
+  loaded and run through `org.kde.kwin.Scripting`, it calls back an object Sloperator puts on the
+  session bus (`callDBus`) with JSON. A window's handle is a number Sloperator gives KWin's
+  `internalId`. Pictures come from `org.kde.KWin.ScreenShot2.CaptureWorkspace` through a pipe (raw
+  QImage pixels, BGRA), which KWin allows to programs whose desktop file lists the interface in
+  `X-KDE-DBUS-Restricted-Interfaces`: Sloperator writes `dev.sloperator.Sloperator.desktop` with its
+  executable on start (not when run as `dotnet Sloperator.dll`). KDE's task manager shows the icon
+  of the desktop file it matches a window to, not the window's own (`_NET_WM_ICON`): with
+  `Icon=utilities-terminal` Sloperator had a console's icon in the taskbar. The file now names the
+  app's PNG (built into the Linux backend), written to `~/.local/share/icons/hicolor/256x256/apps`,
+  and a changed file is followed by `kbuildsycoca6`, as the taskbar kept the old icon until KDE's
+  cache was rebuilt (2026-11-29). Refused, it takes them with
+  Spectacle (`spectacle -b -n -f -o`), slower. Coordinates are KWin's logical pixels.
+  Input is two uinput devices, a keyboard and an absolute pointer like a VM's tablet whose axes KWin
+  maps onto its whole workspace. Text goes as key presses: under Wayland a program can't send a
+  character, only keys, so each character is typed with the keys of a layout that has it
+  (`Keys`: US English and Russian), switched to through `org.kde.keyboard` for it and back after.
+  `/dev/uinput` is root's by default: the README says how to give it to the input group.
+- **The user's own input** (`Evdev/`), under both: the stop key, whether the user is busy and the
+  lock read the keyboards and mice from `/dev/input/event*` (the "input" group), below X11 and
+  Wayland alike. Sloperator's own uinput devices are left out by name, so the agent's input never
+  counts as the user's. The lock is `EVIOCGRAB` on the devices, which waits for held keys to be let
+  go first (a key held through a grab would stay down for the desktop). Unlike on Windows, Pause
+  isn't swallowed: a device is read or taken whole, not a key at a time. Without the group the stop
+  key is a passive grab of Pause on X11 (always swallowed), and there is none under Wayland.
+- **Elsewhere**: the shell is bash (`-c`); notifications go to `org.freedesktop.Notifications`
+  (their click is the "default" action); sound is piped as 32-bit floats to `pw-cat`, `pacat` or
+  `aplay`, paused with SIGSTOP; find_text reads with Tesseract's TSV (`tesseract-ocr-eng`, `-rus`...);
+  video and sound files are ffmpeg's. Releases carry the Windows exe only, so a Linux build doesn't
+  update itself.
+- **The click log and the frame** (`X11/X11InputOverlay`), under both: the same log, ring, frame and
+  Pause/Break tag as `WindowsInputOverlay`, drawn with Skia into X11 windows, through XWayland under
+  KWin. They are override-redirect (no frame, focus, taskbar or Alt+Tab; KWin's script leaves them
+  out, as they are neither normal windows nor dialogs), have an empty input shape (XFixes), so clicks
+  go through, and a 32-bit visual, so the compositor blends them by their alpha. Without a compositor
+  (`_NET_WM_CM_S0` unowned) the log is cut to its boxes by a bounding shape and there is no ring.
+  The log sits in the primary monitor's corner of `_NET_WORKAREA`, above the panel. Under KWin the
+  coordinates it gets are KWin's logical pixels and XWayland's are the screen's own: they are scaled
+  by the X root's width over KWin's workspace (1920 over 1536 on the laptop at 125%), as are the sizes,
+  asked of KWin every 5 s on the overlay's thread; under X11 sizes follow `Xft.dpi`. Neither X11 nor
+  KWin keeps a window out of a capture, so each capture (`OverlayHidingCapture`) unmaps them, waits
+  50 ms for the compositor to drop them and maps them back after: on the laptop (Kubuntu, KDE
+  Plasma on Wayland, 2026-11-29) the frame, tag, ring and log were all in a Spectacle shot taken while
+  they showed, none in one taken while hidden (52 ms to hide), and all back in the next. They blink off
+  for each screenshot the agent takes.
+- **Not done yet**: file previews, PDF pages drawn by the OS, Office documents turned into PDFs,
+  ComfyUI's installer (a ComfyUI the user runs or installed is used) and the Web preview (WebView2),
+  which are Windows'. SVG and Three.js scenes are drawn by a Chromium browser on the PATH
+  (`HeadlessBrowser`: microsoft-edge, google-chrome, chromium), which Kubuntu doesn't come with. Sloperator's own windows show in its screenshots: neither
+  X11 nor KWin keeps a window out of another program's picture of the screen.
+- **Tests**: `LinuxPlatformTests` (the key tables, Tesseract's TSV, and against an X server the
+  screen, pixels, mouse, typing and window list). `scripts/linux-x11-test.sh` runs them in a
+  container with Xvfb, Openbox and xterm (Docker Desktop on Windows works). Both test projects pass on
+  Linux (Kubuntu, 2026-11-29: Core 1596 passed and 83 skipped, App 465 and 2, several runs in a row):
+  tests of what only Windows has (cmd.exe, `C:\` paths, junctions, the exe's update, Windows' PDF
+  renderer, WebView2) skip elsewhere (`Assert.SkipUnless(OperatingSystem.IsWindows(), …)`). The
+  stand-in HTTP servers start through `TestListener`, and are closed with `Close` alone: on Linux .NET's
+  own HttpListener lets go of its port again on a `Close` after `Stop`, binding it anew, which failed
+  ("Address already in use") when another test had the port by then.
+- **Found on Linux, fixed for all**: PdfPig can't embed DejaVu Sans Mono ("An item with the same key
+  has already been added"), so every PDF with Unicode text failed to write; each system font is now
+  tried in a page of its own first, and Liberation Mono or Noto Mono, or the regular font, stands in
+  (`PdfWriter.Writable`). File paths in a reply (`FileMentions`) were looked for on Windows only; on
+  Linux and macOS /…, ~/… and file:// paths are found too. `ComfyHub.InstallAsync` refused on
+  Linux before looking for a ComfyUI the user runs or has. `FfmpegDecoder.Program` told a second
+  caller there was no ffmpeg while the first was still looking for it: the Audio editor said "Nothing
+  on this PC can play this sound" now and then. The Web preview says it is Windows only, not to
+  install WebView2.

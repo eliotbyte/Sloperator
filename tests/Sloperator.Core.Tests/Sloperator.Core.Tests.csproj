@@ -7,6 +7,10 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />
@@ -16,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Sloperator.Core\Sloperator.Core.csproj" />
     <ProjectReference Include="..\..\src\Sloperator.Platform.Windows\Sloperator.Platform.Windows.csproj" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <ProjectReference Include="..\..\src\Sloperator.Platform.Linux\Sloperator.Platform.Linux.csproj" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
     <!-- The MCP test server: used in-process, and started as a child process by the stdio tests. -->
     <ProjectReference Include="..\Sloperator.McpTestServer\Sloperator.McpTestServer.csproj" />
   </ItemGroup>

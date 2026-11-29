@@ -221,9 +221,6 @@ public sealed class ComfyHub(string stateDirectory)
     /// </summary>
     public async Task<string> InstallAsync(string? folder, Action<string>? progress, CancellationToken ct)
     {
-        if (!ComfyInstaller.Supported)
-            throw new ComfyApiException("Sloperator installs ComfyUI's portable build on 64-bit Windows only. Elsewhere install it as its README says " +
-                                        "(https://github.com/Comfy-Org/ComfyUI), then give its folder in folder=.");
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
@@ -242,6 +239,10 @@ public sealed class ComfyHub(string stateDirectory)
                     return $"ComfyUI is installed already, in {existing.Root}{(running is not null ? $", and runs at {running.BaseUrl}" : "")}; nothing was downloaded. " +
                            "To install another one anyway, give the folder for it in folder=.";
             }
+            // Checked after the look for the user's own: on Linux a ComfyUI they run or installed is still used.
+            if (!ComfyInstaller.Supported)
+                throw new ComfyApiException("Sloperator installs ComfyUI's portable build on 64-bit Windows only. Elsewhere install it as its README says " +
+                                            "(https://github.com/Comfy-Org/ComfyUI), then give its folder in folder=.");
             var build = ComfyHardware.Pick(ComfyHardware.Cards(), ComfyInstaller.Arm64);
             var install = await ComfyInstaller.InstallAsync(folder is { Length: > 0 } ? Path.GetFullPath(folder) : ToolsDirectory, build, progress, ct).ConfigureAwait(false);
             SaveState(Address, install);

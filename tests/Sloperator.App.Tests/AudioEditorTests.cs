@@ -4,7 +4,9 @@ using Avalonia.VisualTree;
 using Sloperator.App.ViewModels;
 using Sloperator.App.Views;
 using Sloperator.Core.Media;
+#if WINDOWS
 using Sloperator.Platform.Windows;
+#endif
 using Xunit;
 
 namespace Sloperator.App.Tests;
@@ -16,7 +18,12 @@ public sealed class AudioEditorTests : IDisposable
     private string Root => Path.Combine(_dir, "sounds");
     private string Picks => Path.Combine(_dir, "pasted");
 
+#if WINDOWS
     private static PreviewServices Previews() => new(new MediaFoundationDecoder(), () => null);
+#else
+    // ffmpeg on the PATH stands in for Windows' own decoders, as it does in the app.
+    private static PreviewServices Previews() => new(new FfmpegDecoder(() => []), () => null);
+#endif
 
     /// <summary>The folder goes; a sound's small waveform may still be read on the pool as a test ends.</summary>
     public void Dispose()

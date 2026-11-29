@@ -219,7 +219,8 @@ public class SceneRendererTests
         // Named by its own title, as "index" says nothing; a picture no scene drew says none.
         Assert.Equal("Gift box — spinning", MediaRecipe.SceneTitle(scene));
         Assert.Null(MediaRecipe.SceneTitle(scene with { Text = "" }));
-        Assert.Equal("Red sports car", MediaRecipe.SceneTitle(new SceneSource(@"C:\scenes\red_sports-car.html", false, "")));
+        if (OperatingSystem.IsWindows()) // a Windows path
+            Assert.Equal("Red sports car", MediaRecipe.SceneTitle(new SceneSource(@"C:\scenes\red_sports-car.html", false, "")));
         Assert.Null(SceneStamp.Read(MediaRecipe.PngTexts(data.ToArray())));
         // What isn't a PNG is left as it is.
         Assert.Equal([1, 2, 3], SceneStamp.Stamp([1, 2, 3], scene));

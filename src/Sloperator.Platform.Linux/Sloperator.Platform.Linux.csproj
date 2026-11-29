@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Linux desktop backend: X11 (Xlib, XTest, XRandR) and KDE Plasma on Wayland (KWin over
+       D-Bus, uinput and evdev). Plain net10.0, referenced by the app projects when built on Linux. -->
+  <PropertyGroup>
+    <RootNamespace>Sloperator.Platform.Linux</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The published exe is trimmed: flag code that needs reflection while it is written. -->
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sloperator.Core\Sloperator.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The version Avalonia's Linux backend (Avalonia.FreeDesktop) brings along. -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The app's icon, for the desktop file KDE's task manager takes a window's icon from. -->
+    <EmbeddedResource Include="..\Sloperator.App\Assets\sloperator.png" LogicalName="Sloperator.Linux.icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sloperator.Core.Tests" />
+  </ItemGroup>
+
+</Project>

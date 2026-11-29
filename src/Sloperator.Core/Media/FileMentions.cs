@@ -6,17 +6,20 @@ namespace Sloperator.Core.Media;
 public static partial class FileMentions
 {
     /// <summary>
-    /// Existing files named in <paramref name="text"/> by a full path (C:\…, \\server\…, file:///…),
+    /// Existing files named in <paramref name="text"/> by a full path (C:\…, \\server\…, file:///…;
+    /// on Linux and macOS /…, ~/… and file:///…),
     /// in order, each once. A path may contain spaces: the longest stretch that names a file wins,
     /// without the punctuation or Markdown around it.
     /// </summary>
     public static List<string> Find(string text, int max = 8)
     {
         var found = new List<string>();
-        if (string.IsNullOrEmpty(text) || !OperatingSystem.IsWindows())
+        if (string.IsNullOrEmpty(text))
             return found;
+        var windows = OperatingSystem.IsWindows();
+        var comparer = windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var looked = 0;
-        foreach (Match m in PathStart().Matches(text))
+        foreach (Match m in (windows ? PathStart() : UnixPathStart()).Matches(text))
         {
             // Within reason: every word end of a long line is a look at the disk, and a reply of
             // minified JSON full of paths that aren't there took minutes.
@@ -28,21 +31,25 @@ public static partial class FileMentions
             if (rest.Length > MaxPathText)
                 rest = rest[..MaxPathText];
             if (rest.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-                rest = Uri.UnescapeDataString(rest[(rest.StartsWith("file:///", StringComparison.OrdinalIgnoreCase) ? 8 : 5)..]).Replace('/', '\\');
+                rest = windows
+                    ? Uri.UnescapeDataString(rest[(rest.StartsWith("file:///", StringComparison.OrdinalIgnoreCase) ? 8 : 5)..]).Replace('/', '\\')
+                    : Uri.UnescapeDataString(rest[(rest.StartsWith("file://", StringComparison.OrdinalIgnoreCase) ? 7 : 5)..]);
+            else if (!windows && rest.StartsWith("~/", StringComparison.Ordinal))
+                rest = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + rest[1..];
             // From the whole rest of the line down to the shortest stretch that ends a word.
             for (var end = rest.Length; end > 3; end--)
             {
                 if (end < rest.Length && !IsBoundary(rest[end]))
                     continue;
                 var candidate = rest[..end].TrimEnd('.', ',', ';', ':', '!', '?', ')', ']', '`', '*', '"', '\'', '>', ' ');
-                if (candidate.Length < 4 || candidate.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+                if (candidate.Length < (windows ? 4 : 2) || candidate.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
                     continue;
                 try
                 {
                     if (Exists(candidate))
                     {
                         var full = Path.GetFullPath(candidate);
-                        if (!found.Contains(full, StringComparer.OrdinalIgnoreCase))
+                        if (!found.Contains(full, comparer))
                             found.Add(full);
                         break;
                     }
@@ -102,4 +109,11 @@ public static partial class FileMentions
 
     [GeneratedRegex(@"(?<![\w\\])(?:[A-Za-z]:\\|\\\\[\w.$-]+\\|file:///?[A-Za-z]:/)", RegexOptions.IgnoreCase)]
     private static partial Regex PathStart();
+
+    /// <summary>
+    /// Where a path may start on Linux and macOS: a / or ~/ that isn't inside a word, a URL or
+    /// another path ("and/or", "https://a/b"), or a file:// URL.
+    /// </summary>
+    [GeneratedRegex(@"(?<![\w/.~:%-])(?:~?/(?=[\w.~-])|file:///)", RegexOptions.IgnoreCase)]
+    private static partial Regex UnixPathStart();
 }

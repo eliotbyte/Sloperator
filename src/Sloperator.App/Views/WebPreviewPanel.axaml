@@ -57,11 +57,10 @@
       <Panel Grid.Row="0">
         <TextBlock Classes="muted" IsVisible="{Binding !HasFile}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
                    MaxWidth="360" TextAlignment="Center" Text="{Binding EmptyText}" />
-        <!-- WebView2 isn't on the PC: what to get, in place of the page. -->
+        <!-- WebView2 isn't on the PC: what to get, in place of the page (on Linux there is none to get). -->
         <StackPanel IsVisible="{Binding Missing}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="360">
-          <TextBlock TextWrapping="Wrap" TextAlignment="Center"
-                     Text="Web preview shows pages with Microsoft's WebView2, which isn't installed on this PC. Install the Evergreen runtime, then open the panel again." />
-          <Button Classes="ghost" HorizontalAlignment="Center" Click="OnGetRuntime" ToolTip.Tip="{x:Static vm:WebPreviewViewModel.RuntimeAddress}"
+          <TextBlock TextWrapping="Wrap" TextAlignment="Center" Text="{x:Static vm:WebPreviewViewModel.MissingText}" />
+          <Button Classes="ghost" HorizontalAlignment="Center" Click="OnGetRuntime" IsVisible="{x:Static vm:WebPreviewViewModel.CanGetRuntime}" ToolTip.Tip="{x:Static vm:WebPreviewViewModel.RuntimeAddress}"
                   AutomationProperties.Name="Get WebView2">
             <TextBlock Text="Get WebView2" VerticalAlignment="Center" />
           </Button>

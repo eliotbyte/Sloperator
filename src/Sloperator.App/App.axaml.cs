@@ -91,8 +91,10 @@ public partial class App : Application
     {
 #if WINDOWS
         return new Platform.Windows.WindowsPlatform();
+#elif LINUX
+        return new Platform.Linux.LinuxPlatform();
 #else
-        // Linux and macOS backends go here.
+        // A macOS backend goes here.
         return new UnsupportedPlatform();
 #endif
     }

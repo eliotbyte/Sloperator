@@ -158,28 +158,20 @@ public class McpTransportTests
     /// </summary>
     internal sealed class FakeHttpMcpServer : IAsyncDisposable
     {
-        private readonly HttpListener _listener = new();
+        private readonly HttpListener _listener;
         private readonly CancellationTokenSource _cts = new();
         private readonly Task _loop;
 
         public FakeHttpMcpServer()
         {
-            var port = FreePort();
-            Url = $"http://127.0.0.1:{port}/";
-            _listener.Prefixes.Add(Url);
-            _listener.Start();
+            (_listener, var url) = TestListener.Start();
+            Url = url.ToString();
             _loop = Task.Run(ServeAsync);
         }
 
         public string Url { get; }
         public List<(string Method, string? Authorization, string? XTest)> Requests { get; } = [];
 
-        private static int FreePort()
-        {
-            using var socket = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-            socket.Start();
-            return ((IPEndPoint)socket.LocalEndpoint).Port;
-        }
 
         private async Task ServeAsync()
         {
@@ -253,9 +245,8 @@ public class McpTransportTests
         public async ValueTask DisposeAsync()
         {
             _cts.Cancel();
-            _listener.Stop();
+            _listener.Close(); // not Stop and Close: on Linux that lets go of the port twice, the second time binding it again
             try { await _loop; } catch (Exception) { }
-            _listener.Close();
         }
     }
 }

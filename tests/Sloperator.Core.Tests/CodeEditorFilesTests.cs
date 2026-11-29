@@ -115,6 +115,7 @@ public class CodeEditorFilesTests : IDisposable
     [Fact]
     public void A_language_picked_for_a_kind_of_file_holds_for_every_file_of_it()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         // Kept by extension, or by the name of a file with none, as settings.json keeps them.
         var picked = new Dictionary<string, string> { [CodeLanguages.Key(@"C:\game\player.GD")] = "Python", ["dockerfile"] = "PowerShell", [".cs"] = CodeLanguages.PlainText, [".java"] = "Brainfuck" };
 
@@ -218,6 +219,7 @@ public class CodeEditorFilesTests : IDisposable
     [Fact]
     public async Task What_the_agent_makes_in_documents_opens_at_its_own_folder_there()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         // Documents\Sloperator\<task>, where what the agent makes goes when the user names no place.
         var made = Path.Combine(_root, "Documents", "Sloperator");
         var snake = new FileChanges();

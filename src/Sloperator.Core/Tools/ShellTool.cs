@@ -9,9 +9,17 @@ public sealed partial class ShellTool : Tool
     private const int MaxOutput = 30_000;
 
     public override string Name => "run_shell";
-    public override string Description =>
+    public override string Description => OperatingSystem.IsWindows() ? WindowsDescription : UnixDescription;
+
+    private const string UnixDescription =
+        "Run a shell command with bash and return its output. " +
+        "Use for launching apps (start a GUI program in the background with setsid, e.g. setsid -f kate notes.txt), system info, scripts. No interactive commands. " +
+        "Don't use sudo: it waits for a password nobody types here; tell the user the command to run instead. " +
+        "Don't install software on this PC with it (pip, npm, apt) unless the task needs it here.";
+
+    private const string WindowsDescription =
         // Five of 45 ComfyUI test runs lost a step to "cd … && python …": the token && doesn't exist there.
-        "Run a shell command and return its output (Windows PowerShell 5.1 on Windows, where && and || don't exist, so chain commands with a semicolon; sh elsewhere). " +
+        "Run a shell command and return its output (Windows PowerShell 5.1, where && and || don't exist, so chain commands with a semicolon). " +
         "Use for launching apps (e.g. Start-Process notepad), system info, scripts. No interactive commands. " +
         // Twice a reminder started as Start-Process powershell -ArgumentList '-Command','...("text")'
         // died at once: Windows PowerShell drops the quotes inside the arguments.

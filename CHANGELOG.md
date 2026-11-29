@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- **Linux.** Sloperator runs in X11 sessions and on KDE Plasma under Wayland: it sees the screen and the
+  windows, uses the mouse and keyboard, types in any language on X11 (US English and Russian layouts under
+  Wayland), stops on Pause/Break, waits while you use the mouse and keyboard, shows notifications, plays
+  sound and finds text with Tesseract. The README says how to set it up. The click log, the ring where it
+  clicked and the frame round the screen with its Pause/Break tag show as on Windows, and stay out of the
+  agent's screenshots.
 - **The agent can look through a long recording without watching it.** It finds where the sound is silent or
   loud, where the picture cuts, stands still or is busy, and sees frames across it with their times, so it can
   pick the highlights of a long video itself. It can also look closely at any moment of a video.
@@ -119,6 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a workbook stays a real Excel chart; a picture in a Word, PowerPoint or PDF file is made one of the three ways.
 
 ### Fixed
+- **PDFs with letters beyond plain English** were not written on Linux; they are now.
+- **The Audio editor** at times said "Nothing on this PC can play this sound" of a sound it could play.
 - A clip made from a picture of yours, or from a drawn scene with small things moving over a still background,
   is no longer reported as "it hardly moves", which sent the agent off to fix scenes that were right.
 - **Photos taken with a phone held upright no longer lie on their side.** They are shown the right way up in the

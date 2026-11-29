@@ -3,7 +3,8 @@
   <!-- The window's own markup laid out without a screen (Avalonia's headless platform, drawing with
        Skia so text is measured with the real fonts). -->
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- The app's own target: net10.0-windows on Windows, plain net10.0 elsewhere. -->
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <!-- The app is a self-contained exe; the tests only load its assembly. -->

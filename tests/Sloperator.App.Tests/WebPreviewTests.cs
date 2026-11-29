@@ -72,6 +72,7 @@ public sealed class WebPreviewTests : IDisposable
     [Fact]
     public void The_bar_keeps_its_buttons_greyed_with_why_and_a_missing_webview2_says_where_to_get_it()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "WebView2 is Windows only.");
         var page = Path.Combine(_dir, "index.html");
         File.WriteAllText(page, "<p>hi</p>");
         HeadlessApp.Run(() =>

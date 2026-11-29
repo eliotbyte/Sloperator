@@ -219,6 +219,7 @@ public sealed class MediaRecipeTests
     [Fact]
     public void A_folder_still_named_as_new_named_it_is_untitled()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         var folders = PictureFolder.Folders;
         Assert.True(folders.IsUntitled(@"C:\p\Untitled picture"));
         Assert.True(folders.IsUntitled(@"C:\p\Untitled picture 12\"));

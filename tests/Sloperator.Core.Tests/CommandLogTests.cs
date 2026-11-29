@@ -17,6 +17,7 @@ public sealed class CommandLogTests : IDisposable
     [Fact]
     public async Task A_shell_command_logs_every_line_the_model_gets_only_the_ends_of()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs cmd.exe.");
         var log = new CommandLog();
         var seen = 0;
         log.Changed += _ => Interlocked.Increment(ref seen);

@@ -141,6 +141,7 @@ public class ChatCutTests
     [Fact]
     public void The_chat_says_what_was_put_back_and_what_wasnt()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
         var back = new FileChanges.RollBack([@"C:\p\notes.txt"], [@"C:\p\made.txt"], [(@"C:\p\report.docx", "It is open in Word.")]);
         var said = ChatCut.Said(back, [("write_file", true), ("run_shell", true), ("run_shell", true), ("screenshot", true), ("copy", false), ("mouse_click", true)]);
 

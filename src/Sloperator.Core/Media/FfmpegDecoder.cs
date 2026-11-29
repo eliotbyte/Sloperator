@@ -12,20 +12,30 @@ namespace Sloperator.Core.Media;
 /// </summary>
 public sealed partial class FfmpegDecoder(Func<IEnumerable<string>> searchFolders) : IMediaDecoder
 {
+    private readonly object _gate = new();
     private string? _found;
     private DateTime _lookedAt;
 
     /// <summary>ffmpeg's program, or null when there is none (looked for again after a minute: the agent may have just fetched it).</summary>
+    /// <remarks>
+    /// One look at a time: a second reader asking while the first still looked was told there was none,
+    /// as the look had begun, and its sound said "Nothing on this PC can play this sound" (the waveforms
+    /// of the Audio editor's list and the sound shown, read at once on Linux).
+    /// </remarks>
     public string? Program
     {
         get
         {
-            if (_found is not null && File.Exists(_found))
+            lock (_gate)
+            {
+                if (_found is not null && File.Exists(_found))
+                    return _found;
+                if (DateTime.UtcNow - _lookedAt < TimeSpan.FromMinutes(1))
+                    return null;
+                _found = Find(searchFolders());
+                _lookedAt = DateTime.UtcNow;
                 return _found;
-            if (DateTime.UtcNow - _lookedAt < TimeSpan.FromMinutes(1))
-                return null;
-            _lookedAt = DateTime.UtcNow;
-            return _found = Find(searchFolders());
+            }
         }
     }
 

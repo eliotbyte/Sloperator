@@ -237,8 +237,10 @@ public sealed class PictureEditTests : IDisposable
         Assert.True((await Run("""{"path": "{p}", "edit": "resize"}""")).IsError);
         await Assert.ThrowsAsync<ToolArgumentException>(() => Run("""{"path": "{p}", "edit": "sharpen"}"""));
         await Assert.ThrowsAsync<ToolArgumentException>(() => Run("""{"path": "{p}", "edit": "convert"}"""));
-        Assert.Equal("Crop quarters.png", tool.Describe(JsonNode.Parse("""{"path": "C:\\x\\quarters.png", "edit": "crop"}""")!.AsObject()));
-        Assert.Equal("Save quarters.png as JPG", tool.Describe(JsonNode.Parse("""{"path": "C:\\x\\quarters.png", "edit": "convert", "format": "jpg"}""")!.AsObject()));
+        if (OperatingSystem.IsWindows()) // Windows paths
+            Assert.Equal("Crop quarters.png", tool.Describe(JsonNode.Parse("""{"path": "C:\\x\\quarters.png", "edit": "crop"}""")!.AsObject()));
+        if (OperatingSystem.IsWindows()) // Windows paths
+            Assert.Equal("Save quarters.png as JPG", tool.Describe(JsonNode.Parse("""{"path": "C:\\x\\quarters.png", "edit": "convert", "format": "jpg"}""")!.AsObject()));
 
         // Several edits in one call are one file: turned left, brighter, mirrored, 20 wide, as a WebP where it was asked to go.
         var named = Path.Combine(_dir, "out", "small plane.webp");

@@ -179,6 +179,7 @@ public class SelfUpdateTests : IDisposable
     [Fact]
     public void The_swap_puts_the_old_exe_back_when_the_new_one_cannot_take_its_place()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Updates the Windows exe, which Linux builds don't.");
         var exe = Write("Sloperator.exe", "old");
         var fresh = Write("Sloperator.exe.new", "new");
         string? failed;
@@ -229,6 +230,7 @@ public class SelfUpdateTests : IDisposable
     [Fact]
     public void A_start_deletes_what_an_update_left_but_what_is_still_held()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Updates the Windows exe, which Linux builds don't.");
         var exe = Write("Sloperator.exe", "exe");
         var old = Write("Sloperator.exe.old", "old");
         var fresh = Write("Sloperator.exe.new", "new");
@@ -258,6 +260,7 @@ public class SelfUpdateTests : IDisposable
     [Fact]
     public void An_exe_has_its_file_version_and_a_text_file_none()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Reads a Windows exe's file version.");
         var dotnet = Environment.ProcessPath!;
         Assert.NotNull(SelfUpdate.FileVersion(dotnet));
         Assert.Null(SelfUpdate.FileVersion(Write("notes.txt", "not an exe")));
