@@ -7811,11 +7811,22 @@ lookup at a stand-in for GitHub's API and pages, for tests only.
 ## Build
 Requires the .NET 10 SDK.
 
-```powershell
+```sh
 dotnet build                      # debug build; keeps its SloperatorData/ in .dev/
 dotnet test                       # unit tests, and the chat's layout laid out headless (Sloperator.App.Tests)
+```
+
+```powershell
 ./scripts/publish.ps1             # single-file publish/Sloperator.exe, trimmed and compressed (about 24 MB)
 ./scripts/publish.ps1 -Folder     # classic self-contained folder in publish/Sloperator-win-x64
+```
+
+```bash
+bash scripts/publish.sh           # single-file publish/Sloperator, trimmed and compressed
+bash scripts/publish.sh --folder  # classic self-contained folder in publish/Sloperator-linux-x64
+```
+
+```powershell
 dotnet run --project src/Sloperator.Cli -- --yes "open notepad and type hello"   # headless run
 dotnet run --project src/Sloperator.Cli -- --yes --attach photo.jpg "make it a watercolor"   # with a file, as if dropped on the window
 dotnet run --project src/Sloperator.Cli -- --yes --then "brighter" --then "@20 and bigger" "make a lighthouse picture"   # a chat played again: each --then once the run before it ends, "@N" N seconds into it
@@ -7841,8 +7852,13 @@ framework-dependent exe, and double-clicking it on the laptop (only the portable
 showed "You must install .NET Desktop Runtime"; the published exe was already self-contained. Each
 debug folder now holds the runtime too: about 240 files, 123 MB.
 
-`publish.ps1` publishes twice: a first pass only to collect the native libraries (libSkiaSharp,
-libHarfBuzzSharp) that the single-file build leaves beside the exe, and the real one with them
+`publish.sh` is the Linux counterpart of `publish.ps1`, with `--runtime RID` and `--folder` in place
+of `-Runtime` and `-Folder`. It must run on Linux: the app project includes the Linux backend and
+defines `LINUX` from the build host, not the target RID, so targeting `linux-x64` on Windows would
+build the portable core without the Linux desktop integration.
+
+Both publish scripts publish twice: a first pass only to collect the native libraries (libSkiaSharp,
+libHarfBuzzSharp) that the single-file build leaves beside the executable, and the real one with them
 packed in. Trimming takes about 2.5 min on the laptop since Live preview (it was about 15 s): 93% of
 ILLink's time goes to `TypeMapInfo.FindAndAddDefaultInterfaceImplementations`, which walks the
 WebView2 COM interfaces of Avalonia.Controls.WebView (`ICoreWebView2_16` builds on `_15`, and so on,

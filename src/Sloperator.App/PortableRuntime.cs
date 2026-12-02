@@ -25,7 +25,7 @@ internal static class PortableRuntime
     private const bool DebugBuild = false;
 #endif
 
-    /// <summary>The single-file exe publish.ps1 makes, which carries its native libraries: not a debug or folder build.</summary>
+    /// <summary>The single-file executable the publish scripts make: not a debug or folder build.</summary>
     public static bool SingleFile { get; } = Assembly.GetExecutingAssembly().GetManifestResourceInfo(PayloadName) is not null;
 
     /// <summary>The portable folder this build keeps its data in (debug builds: <c>.dev/</c> in the repository).</summary>

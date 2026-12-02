@@ -1,4 +1,4 @@
-// Packs the native libraries of a single-file publish for publish.ps1: a zip with its files stored
+// Packs the native libraries of a single-file publish for the publish scripts: a zip with its files stored
 // as they are, the whole of it compressed with Brotli at its best. PortableRuntime unpacks it into
 // SloperatorData/runtime on first run. Brotli makes them 7.6 MB where the zip's own compression made 10.
 //

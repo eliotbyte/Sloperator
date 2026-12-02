@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sound and finds text with Tesseract. The README says how to set it up. The click log, the ring where it
   clicked and the frame round the screen with its Pause/Break tag show as on Windows, and stay out of the
   agent's screenshots.
+- **Linux builds.** `scripts/publish.sh` makes a portable, single-file Linux executable, or a
+  self-contained folder with `--folder`.
 - **The agent can look through a long recording without watching it.** It finds where the sound is silent or
   loud, where the picture cuts, stands still or is busy, and sees frames across it with their times, so it can
   pick the highlights of a long video itself. It can also look closely at any moment of a video.

@@ -64,12 +64,21 @@ The Web preview panel and ComfyUI's one-click install are Windows only.
 Under Wayland it types with the keys of your layouts, US English and Russian for now.
 
 ## Building (you don't have to, download from [Releases](https://github.com/forcepusher/Sloperator/releases))
-You need the .NET 10 SDK, on Windows or Linux (`publish.ps1` makes the Windows exe only).
+You need the .NET 10 SDK, on Windows or Linux.
 
-```powershell
+```sh
 dotnet build             # debug build, keeps its SloperatorData in .dev/
 dotnet test              # unit tests
+```
+
+On Windows:
+```powershell
 ./scripts/publish.ps1    # makes publish/Sloperator.exe
+```
+
+On Linux:
+```bash
+bash scripts/publish.sh  # makes publish/Sloperator
 ```
 
 Details are in [docs/notes.md](docs/notes.md), which is meant to be read by LLMs, not people.
