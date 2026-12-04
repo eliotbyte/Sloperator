@@ -4244,7 +4244,10 @@ also the closed ones its chart had, Claude Fable 5.1 91.4% to Claude Sonnet 5 80
 later version or a larger size of a listed model counts as at least as strong as it (a Qwen3.9 27B
 as Qwen3.8 27B, a Qwen3.5 27B as Qwen3.5 9B), and quantized builds as the model they are built from.
 Models without a score come after those, ranked by size: the most parameters, then the most bits
-per weight (Q6 before Q4), and between equals one the server has loaded already. That choice isn't
+per weight (Q6 before Q4), and between equals one the server has loaded already. A regular model
+comes before an otherwise equal `-highspeed` variant: Moonshot's `/models` answer changed their
+order between requests on 2026-12-04, making Auto alternate between `kimi-k3.1-pro` and
+`kimi-k3.1-pro-highspeed`; both remain in the dropdown for a manual pick. That choice isn't
 saved, so a stronger model added later takes over. LM Studio reports each model's size,
 quantization and image support; for other servers they are read from the names
 (`qwen3.8-27b@q6_k_xl`, `Llama-3.3-70B-Instruct-AWQ`), the table says which listed models take no
@@ -4326,6 +4329,8 @@ next message. No name decides which levels a model takes: its server's list does
 else every level is offered and the server's refusal of one narrows them. It is greyed out for a
 model whose server says it takes none, saying why in its tooltip:
 - Anthropic's model list says each model's levels (`capabilities.effort`).
+- Moonshot's `/v1/models` names them in `reasoning_efforts.valid_efforts`: both K3.1 Pro variants
+  took low, high and max, default max, on 2026-12-04. The dropdown offers just those.
 - OpenRouter and Kilo list `reasoning` among a model's `supported_parameters`; such a model is
   offered every level. No branching by
   provider: the effort goes as `reasoning_effort` everywhere, which OpenRouter and Kilo take as

@@ -78,6 +78,19 @@ public class EffortRefusalTests
         Assert.Equal(taken, probe.Efforts);
     }
 
+    [Fact]
+    public void Moonshots_model_list_gives_the_levels_the_dropdown_offers()
+    {
+        // api.moonshot.ai/v1/models, 2026-12-04: both K3.1 Pro variants carry this metadata.
+        var entry = System.Text.Json.Nodes.JsonNode.Parse("""
+            {"id":"kimi-k3.1-pro","reasoning_efforts":{"support":true,"valid_efforts":["low","high","max"],"default_effort":"max"}}
+            """)!.AsObject();
+
+        var model = ServerProbe.FromListEntry(new ModelInfo("kimi-k3.1-pro"), entry);
+
+        Assert.Equal(["low", "high", "max"], model.Efforts);
+    }
+
     /// <summary>A server whose model list is ids alone, as proxyapi.ru's; everything else is not found.</summary>
     private sealed class BareList : HttpMessageHandler
     {

@@ -199,6 +199,22 @@ public class ModelChoiceTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Auto_stays_on_regular_Kimi_when_the_server_changes_list_order(bool highspeedFirst)
+    {
+        const string regular = "kimi-k3.1-pro", highspeed = "kimi-k3.1-pro-highspeed";
+        var ids = highspeedFirst ? new[] { highspeed, regular } : new[] { regular, highspeed };
+
+        var probe = await Probe(new() { ["/v1/models"] = Ids(ids) });
+
+        Assert.True(probe.Reachable, probe.Message);
+        Assert.Equal(regular, probe.Model);
+        Assert.NotNull(probe.Auto);
+        Assert.All(new[] { probe.Auto.Helper, probe.Auto.Daily, probe.Auto.Complex }, model => Assert.Equal(regular, model.Id));
+    }
+
+    [Theory]
     [InlineData("qwen3.8-27b@q6_k_xl", 79.8, "Qwen3.8 27B")]
     [InlineData("Qwen/Qwen3.6-27B-MTP-GGUF", 60.7, "Qwen3.6 27B")]
     [InlineData("qwen3.6-35b-a3b", 44.9, "Qwen3.6 35B A3B")]
