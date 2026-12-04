@@ -15,6 +15,7 @@ effort changes get request-level checks, not just a look at the model's reply.
 | Live reply room, tools and effort | All four providers passed |
 | Real image edit and SVG render tasks | All four providers passed; output files, dimensions and unchanged sources verified |
 | Real video edit and scan tasks | All four providers passed; output durations verified |
+| Unity 2048 follow-up on `00ff9882` | Kimi K3.1 Pro, Qwen 3.8 and Claude Haiku 5.5 passed; all built and smoke-tested a Windows game |
 | Portable `publish/Sloperator.exe` | Built successfully; version 1.6.0.0; 30,998,337 bytes (29.56 MiB) |
 
 No credentials are in the release changes or this report. The isolated CLI roots used for the live runs were
@@ -106,6 +107,30 @@ Qwen's first video attempt stopped before a model call because its server did no
 check then returned HTTP 200 and the retry passed. No provider or tool failure remained after that transient
 connection failure.
 
+## Unity 2048 on Kimi, Qwen and Haiku
+
+A follow-up on release commit `00ff9882` ran `scripts/unity2048-test.ps1` sequentially on all three requested
+models, using Unity 6000.3.10f1, Auto effort and a fresh isolated root for each. Every model created its own
+project, played in the Editor's Play mode with real arrow-key and R input while watching the Game view, reached
+the score target, checked the movement, merge, spawn, scoring, Game Over and reset rules, made a Windows build,
+and launched it for a real-input smoke test. The Kimi and Qwen runs are in `.dev/unity2048-archive`; Haiku's is
+in `.dev/game2048`. Their `Unity2048.exe` files were independently checked on disk after the runs.
+
+| Provider | Run ID | Wall time | Model calls | Tool calls | Tool errors | Resets / reconnects | Result |
+|---|---|---:|---:|---:|---:|---:|---|
+| Kimi K3.1 Pro | `20261205-012409-unity` | 57 min 52 s | 149 | 176 | 13 | 0 / 0 | Pass |
+| Qwen 3.8 | `20261205-022205-unity` | 2 h 22 min 7 s | 198 | 215 | 5 | 6 / 2 | Pass |
+| Claude Haiku 5.5 | `20261205-044416-unity` | 31 min 52 s | 94 | 108 | 2 | 0 / 0 | Pass |
+
+Kimi reached 132, checked Game Over and R, fixed the game-over hover contrast and empty-cell contrast, then
+retested them. Its build passed merge, scoring and reset checks. Qwen reached 132, checked Game Over at 668 and
+R, fixed several input and movement defects in its own game, and checked moves, merging and R in the build. Its
+six context resets all had handoff notes, and both brief server disconnections recovered. Haiku reached 128,
+then continued to 2420 while filling the board to Game Over; it found no game-code bug and checked a move and
+spawn in the build. All three closed their game and Unity Editor. The remaining `unity.exe` process is Unity
+Hub's pre-existing background service, not an Editor left open. The temporary credential-bearing roots were
+deleted, and no supplied key appears in the retained test output.
+
 ## Published executable
 
 `scripts/publish.ps1` completed successfully and produced the single-file Windows x64 executable. Its file version
@@ -122,6 +147,6 @@ the release does not add or change a package dependency.
 
 This was a Windows-only, targeted compatibility pass, not an exhaustive drive through every editor feature added
 since 1.5.1. Linux desktop interaction and `scripts/publish.sh` were not exercised on Linux (the Linux project did
-compile in the solution build). ComfyUI/GPU generation, Unity 2048, second-monitor input, and the other live tests
-that need external programs or fixtures were not run. The default suites' 57 skips are the opt-in tests without
+compile in the solution build). ComfyUI/GPU generation, second-monitor input, and the other live tests that need
+external programs or fixtures were not run. The default suites' 57 skips are the opt-in tests without
 those fixtures or credentials.
