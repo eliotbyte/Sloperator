@@ -18,8 +18,8 @@ namespace Sloperator.Platform.Windows;
 /// hands its pixels over; other programs' captures see nothing change.
 /// </summary>
 /// <remarks>
-/// The magnifier lives on a thread of its own with a message loop, made once: made and gone with
-/// each picture, a 2560×1080 one took 236 ms (GDI's 42).
+/// The thread and hidden host are made once; the magnifier control is made and gone with each picture.
+/// A 2560×1080 one took 236 ms (GDI's 42).
 /// </remarks>
 [SupportedOSPlatform("windows")]
 internal static unsafe partial class MagnifierCapture
@@ -30,7 +30,7 @@ internal static unsafe partial class MagnifierCapture
     private static readonly ConcurrentQueue<Job> Jobs = new();
     private static bool _started, _ready;
     private static uint _threadId;
-    private static nint _host, _magnifier;
+    private static nint _host;
 
     private sealed class Job(ScreenRect region, nint[] leftOut)
     {
@@ -79,9 +79,7 @@ internal static unsafe partial class MagnifierCapture
             // Never shown, and at the primary screen's corner: put on the other screen, the magnifier
             // drew the primary's pixels for a region of it (checked on two screens, 2026-11-01).
             _host = CreateWindowEx(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, "Static", "", WS_POPUP, 0, 0, 1, 1, 0, 0, instance, 0);
-            _magnifier = _host == 0 ? 0 : CreateWindowEx(0, "Magnifier", "", WS_CHILD | WS_VISIBLE, 0, 0, 1, 1, _host, 0, instance, 0);
-            _ready = _magnifier != 0 &&
-                     MagSetImageScalingCallback(_magnifier, (nint)(delegate* unmanaged[Stdcall]<nint, nint, MAGIMAGEHEADER, nint, MAGIMAGEHEADER, RECT, RECT, nint, int>)&OnImage);
+            _ready = _host != 0;
         }
         up.Set();
         if (!_ready)
@@ -110,19 +108,30 @@ internal static unsafe partial class MagnifierCapture
     private static void Take(Job job)
     {
         var region = job.Region;
+        var magnifier = (nint)0;
         try
         {
             // The magnifier's window the size of the region: one pixel of the screen to one of the picture.
             SetWindowPos(_host, 0, 0, 0, region.Width, region.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE);
-            SetWindowPos(_magnifier, 0, 0, 0, region.Width, region.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE);
+            magnifier = CreateWindowEx(0, "Magnifier", "", WS_CHILD | WS_VISIBLE, 0, 0, region.Width, region.Height, _host, 0, GetModuleHandle(null), 0);
+            if (magnifier == 0)
+                return;
             _into = new Target(region.Width, region.Height);
             var source = new RECT { Left = region.X, Top = region.Y, Right = region.X + region.Width, Bottom = region.Y + region.Height };
-            // It calls back from within MagSetWindowSource.
-            if (MagSetWindowFilterList(_magnifier, MW_FILTERMODE_EXCLUDE, job.LeftOut.Length, job.LeftOut) && MagSetWindowSource(_magnifier, source))
+            var callback = (nint)(delegate* unmanaged[Stdcall]<nint, nint, MAGIMAGEHEADER, nint, MAGIMAGEHEADER, RECT, RECT, nint, int>)&OnImage;
+            // A fresh control must get this capture's source before its callback. Registering it first, or reusing
+            // a control immediately, can yield a correctly sized but entirely zero-filled frame (two screens, 2026-12-04).
+            // The second source call gets the pixels; it calls back from within MagSetWindowSource.
+            if (MagSetWindowFilterList(magnifier, MW_FILTERMODE_EXCLUDE, job.LeftOut.Length, job.LeftOut) &&
+                MagSetWindowSource(magnifier, source) &&
+                MagSetImageScalingCallback(magnifier, callback) &&
+                MagSetWindowSource(magnifier, source))
                 job.Pixels = _into.Pixels;
         }
         finally
         {
+            if (magnifier != 0)
+                DestroyWindow(magnifier);
             _into = null;
             job.Done.Set();
         }

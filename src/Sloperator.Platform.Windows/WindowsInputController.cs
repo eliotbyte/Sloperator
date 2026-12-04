@@ -206,7 +206,7 @@ internal sealed class WindowsInputController : IInputController
         foreach (var key in keys)
         {
             var name = key.Trim();
-            var vk = ResolveKey(name) ?? throw new ArgumentException($"Unknown key '{key}'.");
+            var vk = ResolveKey(name, layout) ?? throw new ArgumentException($"Unknown key '{key}'.");
             if (name.Length == 1 && !char.IsAsciiLetterOrDigit(name[0]) && VkKeyScanEx(name[0], layout) is var scan && scan != -1)
             {
                 vk = (ushort)(scan & 0xFF);
@@ -223,7 +223,7 @@ internal sealed class WindowsInputController : IInputController
     /// <summary>The keyboard layout of the window being typed into, which may not be Sloperator's.</summary>
     private static nint ForegroundLayout() => GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), out _));
 
-    private static ushort? ResolveKey(string key)
+    private static ushort? ResolveKey(string key, nint? layout = null)
     {
         key = key.Trim();
         if (NamedKeys.TryGetValue(key, out var vk))
@@ -233,8 +233,8 @@ internal sealed class WindowsInputController : IInputController
             var c = char.ToUpperInvariant(key[0]);
             if (c is >= 'A' and <= 'Z' or >= '0' and <= '9')
                 return c;
-            // Punctuation: ask the active keyboard layout which key produces it.
-            var scan = VkKeyScan((ushort)key[0]);
+            // Punctuation: ask the target window's layout, or the active one for a key-name check.
+            var scan = layout is { } hkl ? VkKeyScanEx((ushort)key[0], hkl) : VkKeyScan((ushort)key[0]);
             if (scan != -1)
                 return (ushort)(scan & 0xFF);
         }
