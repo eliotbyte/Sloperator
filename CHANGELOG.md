@@ -129,9 +129,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Kimi K3.1 Pro's effort dropdown offers only Low, High and Max,** the levels Moonshot lists,
   instead of offering Medium and Extra high too.
-- **Auto stays on regular Kimi K3.1 Pro.** Moonshot returns the regular and Highspeed variants in
-  varying orders; an otherwise equal Highspeed variant no longer displaces regular. Highspeed
-  remains available to pick yourself.
+- **Auto stays on regular Kimi K3.1 Pro.** Exact model ties use deterministic ID order on every
+  server instead of a server's varying list order. Highspeed remains available to pick yourself.
 - **PDFs with letters beyond plain English** were not written on Linux; they are now.
 - **The Audio editor** at times said "Nothing on this PC can play this sound" of a sound it could play.
 - A clip made from a picture of yours, or from a drawn scene with small things moving over a still background,

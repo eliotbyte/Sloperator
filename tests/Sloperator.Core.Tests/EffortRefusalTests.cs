@@ -78,15 +78,18 @@ public class EffortRefusalTests
         Assert.Equal(taken, probe.Efforts);
     }
 
-    [Fact]
-    public void Moonshots_model_list_gives_the_levels_the_dropdown_offers()
+    [Theory]
+    [InlineData("kimi-k3.1-pro")]
+    [InlineData("any-provider/any-model")]
+    public void Model_list_valid_efforts_give_the_levels_the_dropdown_offers_for_any_model(string id)
     {
-        // api.moonshot.ai/v1/models, 2026-12-04: both K3.1 Pro variants carry this metadata.
+        // The shape Moonshot gave both K3.1 Pro variants on 2026-12-04, applied to any model id.
         var entry = System.Text.Json.Nodes.JsonNode.Parse("""
             {"id":"kimi-k3.1-pro","reasoning_efforts":{"support":true,"valid_efforts":["low","high","max"],"default_effort":"max"}}
             """)!.AsObject();
+        entry["id"] = id;
 
-        var model = ServerProbe.FromListEntry(new ModelInfo("kimi-k3.1-pro"), entry);
+        var model = ServerProbe.FromListEntry(new ModelInfo(id), entry);
 
         Assert.Equal(["low", "high", "max"], model.Efforts);
     }

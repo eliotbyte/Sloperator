@@ -255,7 +255,7 @@ public static partial class ServerProbe
 
         static List<string>? Strings(JsonNode? node) => node is JsonArray a ? a.Select(Str).OfType<string>().ToList() : null;
 
-        // Moonshot's /v1/models names the levels directly, for K3.1 Pro: low, high and max.
+        // Any OpenAI-compatible list can name levels here (Moonshot K3.1 Pro: low, high and max).
         static IReadOnlyList<string>? ValidEfforts(JsonObject entry) =>
             entry["reasoning_efforts"]?["valid_efforts"] is JsonArray options
                 ? Efforts.Of(options.Select(Str).OfType<string>())

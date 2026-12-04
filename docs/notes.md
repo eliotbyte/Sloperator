@@ -4234,6 +4234,12 @@ alone can't tell DeepSeek V4 Flash, 81%, from Claude Fable 5, 82%), its `openrou
 `pareto-code` routers (a model per request breaks prompt caching and makes costs hard to foresee)
 and Artificial Analysis's own API (its free key is for internal use only).
 
+**Universal model/provider behavior** (the user, 2026-12-04): fixes must not be hardcoded to a
+provider, a model name or a variant suffix. Use metadata the server declares, or a rule applied
+identically to every model and provider. Where the metadata doesn't distinguish models, don't invent
+a name test: make the common rule deterministic and document its limits. Cover the common rule with
+arbitrary model ids as well as the reported real-world case.
+
 Where the server reports no scores, Sloperator goes by Terminal-Bench 2.1, a benchmark of agent tasks done in a terminal,
 with the scores Artificial Analysis measured running every model the same way: Sloperator has those
 of the models that solve at least a fifth of it (Qwen3.8 27B 79.8%, Qwen3.6 27B 60.7%, Gemma 4
@@ -4244,11 +4250,14 @@ also the closed ones its chart had, Claude Fable 5.1 91.4% to Claude Sonnet 5 80
 later version or a larger size of a listed model counts as at least as strong as it (a Qwen3.9 27B
 as Qwen3.8 27B, a Qwen3.5 27B as Qwen3.5 9B), and quantized builds as the model they are built from.
 Models without a score come after those, ranked by size: the most parameters, then the most bits
-per weight (Q6 before Q4), and between equals one the server has loaded already. A regular model
-comes before an otherwise equal `-highspeed` variant: Moonshot's `/models` answer changed their
-order between requests on 2026-12-04, making Auto alternate between `kimi-k3.1-pro` and
-`kimi-k3.1-pro-highspeed`; both remain in the dropdown for a manual pick. That choice isn't
-saved, so a stronger model added later takes over. LM Studio reports each model's size,
+per weight (Q6 before Q4), and between equals one the server has loaded already. Exact ties use ids
+in ordinal order, never the server's answer order or a model/provider special case. Moonshot changed
+that order between requests on 2026-12-04, making Auto alternate between `kimi-k3.1-pro` and
+`kimi-k3.1-pro-highspeed`; the base id sorts before the longer variant id, so Auto stays on regular
+and both remain in the dropdown for a manual pick. The same rule guarantees a stable pick for every
+provider; where two entries are equal in every known property, as both Kimi variants were that day,
+it makes no further semantic claim about them. That choice isn't saved, so a stronger model added
+later takes over. LM Studio reports each model's size,
 quantization and image support; for other servers they are read from the names
 (`qwen3.8-27b@q6_k_xl`, `Llama-3.3-70B-Instruct-AWQ`), the table says which listed models take no
 images, and a mixture of experts such as `30b-a3b` counts as the dense model it is about as strong
