@@ -33,7 +33,9 @@ public sealed partial class OpenAiChatClient
     {
         if (options.Effort is not { } effort || !TakenEfforts.TryGetValue(EffortKey(_baseUrl, options.Model), out var taken))
             return options;
-        var nearest = Efforts.Nearest(effort, taken);
+        var nearest = options.MinimumEffort is { } minimum
+            ? Efforts.NearestAtLeast(effort, taken, minimum)
+            : Efforts.Nearest(effort, taken);
         if (nearest == effort)
             return options;
         var copy = options.Clone();

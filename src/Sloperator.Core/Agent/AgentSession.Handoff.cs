@@ -229,6 +229,7 @@ public sealed partial class AgentSession
             SendReasoning = requestOptions.SendReasoning,
             // Claude's cache holds the conversation for one effort: another would read it all anew.
             Effort = requestOptions.Effort,
+            MinimumEffort = requestOptions.MinimumEffort,
         };
         var request = new List<ChatMessage>(History.Count + 2) { ChatMessage.System(systemPrompt) };
         request.AddRange(overflowed ? LatestPart() : History);

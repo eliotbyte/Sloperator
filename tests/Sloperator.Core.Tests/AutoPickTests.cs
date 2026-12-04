@@ -96,6 +96,52 @@ public class AutoPickTests
         Assert.Null(server.EffortInUse);
     }
 
+    [Theory]
+    [InlineData(null, "high", new string[] { "low", "high", "max" })]
+    [InlineData("low", "high", new string[] { "low", "high", "max" })]
+    [InlineData(null, "medium", new string[] { "low", "medium", "high" })]
+    [InlineData(null, "max", new string[] { "low", "max" })]
+    [InlineData("max", "high", new string[] { "high" })]
+    [InlineData(null, null, new string[] { "low" })]
+    public void Auto_adapts_to_supported_levels_without_going_below_medium(string? picked, string? expected, string[] levels)
+    {
+        var server = new ServerSettings { Effort = Efforts.Auto, AutoEffort = picked, EffortLevels = levels };
+
+        Assert.Equal(expected, server.EffortInUse);
+    }
+
+    [Fact]
+    public void A_level_picked_by_hand_may_still_be_low()
+    {
+        var server = new ServerSettings { Effort = "low", AutoEffort = "high", EffortLevels = ["low", "high", "max"] };
+
+        Assert.Equal("low", server.EffortInUse);
+    }
+
+    [Fact]
+    public async Task The_helpers_own_low_effort_does_not_inherit_the_main_runs_Auto_floor()
+    {
+        var server = new ScriptedServer(Sse.Text("ok"), Sse.Text("model: daily\neffort: medium\nwhy: A question.\nfound: nothing"));
+        server.Failures.Enqueue((System.Net.HttpStatusCode.BadRequest,
+            """{"error":{"message":"Unsupported value: 'reasoning_effort' does not support 'max' with this model. Supported values are: 'low', 'high'."}}"""));
+        var url = $"http://auto-helper-{Guid.NewGuid():N}/v1";
+        var settings = new ServerSettings
+        {
+            BaseUrl = url, Model = "claude-sonnet-5-5", Effort = Efforts.Auto, AutoEffort = "medium", EffortLevels = Efforts.Levels,
+        };
+        var backend = BackendConnection.Create(new HttpClient(server), settings);
+        await backend.Client.CompleteAsync([ChatMessage.User("prime")], [],
+            new ChatRequestOptions { Model = "claude-haiku-5-5", Effort = "max" }, null, TestContext.Current.CancellationToken);
+        var context = new ToolContext { Platform = new FakePlatform(), Settings = new AgentSettings(), WorkingDirectory = Path.GetTempPath() };
+        var session = new AgentSession(backend.Client, backend.Options, ToolRegistry.CreateDefault(false), context, "sys");
+
+        var pick = await session.EvaluateAsync(new UserInput("Hi"), Set(Anthropic), true, true, AutoTier.Daily, true,
+            null, new RecordingObserver(), TestContext.Current.CancellationToken);
+
+        Assert.Null(pick.Problem);
+        Assert.Equal(["max", "high", "low"], server.Requests.Select(r => (string?)r["reasoning_effort"]));
+    }
+
     private static AutoPick Picked(AutoTier tier, string? effort) => new(tier, effort, "why", "", "claude-haiku-5-5");
 
     [Fact]

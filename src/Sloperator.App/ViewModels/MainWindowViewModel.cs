@@ -797,7 +797,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAgentObserv
                 if (pick.Problem is null && pickModel && AutoPick.StepsUp(set, tier, pick.Tier))
                 {
                     var wanted = set[pick.Tier].Id;
-                    var wantedEffort = server.EffortOnAuto ? Efforts.Nearest(pick.Effort ?? server.AutoEffort ?? Efforts.Default, set[pick.Tier].Efforts)
+                    var wantedEffort = server.EffortOnAuto ? Efforts.NearestAtLeast(pick.Effort ?? server.AutoEffort ?? Efforts.Default,
+                            set[pick.Tier].Efforts, Efforts.Default)
                         : Efforts.Nearest(server.Effort, set[pick.Tier].Efforts);
                     ShowAutoWants(pick, wanted, wantedEffort);
                     kept = !await AskSwitchAsync(wanted, wantedEffort, set[tier].Id, ct);

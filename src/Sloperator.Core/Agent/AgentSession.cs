@@ -1171,6 +1171,7 @@ public sealed partial class AgentSession(
         Extra = requestOptions.Extra,
         SendReasoning = requestOptions.SendReasoning,
         Effort = requestOptions.Effort,
+        MinimumEffort = requestOptions.MinimumEffort,
     };
 
     internal static bool LooksFinished(string? content) => content is { Length: > 0 } && CompletionClaim().IsMatch(content);

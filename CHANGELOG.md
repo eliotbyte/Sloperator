@@ -127,6 +127,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a workbook stays a real Excel chart; a picture in a Word, PowerPoint or PDF file is made one of the three ways.
 
 ### Fixed
+- **Auto effort never adapts below Medium.** On a model offering Low, High and Max, Auto starts at High instead of
+  resolving Medium to Low; refusal retries keep the same floor. If no Medium-or-higher level is available, Auto sends
+  no explicit effort. A manually selected Low and the Auto evaluator's own Low effort are unchanged.
 - **Kimi K3.1 Pro's effort dropdown offers only Low, High and Max,** the levels Moonshot lists,
   instead of offering Medium and Extra high too.
 - **Auto stays on regular Kimi K3.1 Pro.** Exact model ties use deterministic ID order on every

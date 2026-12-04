@@ -4497,8 +4497,11 @@ daily driver (`ServerSettings.AutoTier`, not saved). The effort dropdown's first
 "Auto (Medium)" before a message picked one, as the model dropdown says the daily driver then (it said plain "Auto"
 beside "Auto (claude-sonnet-5-5)"; "Auto" alone is left for a model that takes no effort), in a slot as wide as "Auto (Extra high)" on Auto and as "Extra high" otherwise (`EffortBoxSlot`; it was a fixed 112, as
 wide as "Extra high", then Auto's widest in every mode, 57 px of the model dropdown beside it at 125%). On Auto, `EffortInUse` is
-the picked level (`ServerSettings.AutoEffort`, not saved), medium before one is, the nearest the model takes as
-always. Both dropdowns are on Auto until one is picked (the user, 2026-11-11: "both model and effort to auto by
+the picked level (`ServerSettings.AutoEffort`, not saved), medium before one is, adapted to the nearest level the model
+takes at or above medium (`Efforts.NearestAtLeast`). With low, high and max on offer, medium therefore becomes high:
+the old nearest-level rule saw low and high as equally close and deliberately chose low. If every offered level is below
+medium, Auto sends no explicit effort and the closed dropdown says "Auto" alone; a manual pick still uses the ordinary
+nearest-level rule. Both dropdowns are on Auto until one is picked (the user, 2026-11-11: "both model and effort to auto by
 default"): a fresh install, or a settings.json without `server.effort`; a level saved stays. The effort's default was
 medium until then, as on Kilo's free model with no key Auto effort adds an evaluation to every message (when the
 model takes a level) with no model to choose. switch_model with no model, which was "Sloperator's own pick", is Auto.
@@ -4594,8 +4597,10 @@ give the level that fits that model", and of the cost "Another model, or another
 full price, so change either only when the task needs it"; with no model to pick it lists the levels from the one
 in use up ("effort: high, xhigh or max"). Low is no longer offered at all, on a first message or later ("Efforts,
 least to most: medium, high, xhigh, max. ... Most tasks need medium"), and an answer that says low all the same is
-taken as medium (`AutoPick.Read`); the helper's own look still runs at low, which is its effort and not a pick. A
-level picked by hand in the dropdown is the user's, low too. Short replies are looked at as any message is since
+taken as medium (`AutoPick.Read`). The floor also holds when the pick is adapted to a model's supported levels, on the
+Switch card, and when a refusal retry learns a different set: `ChatRequestOptions.MinimumEffort` carries it through the
+run's step and handoff requests. A named side task clears that inherited floor, so the helper's own look still runs at
+low, which is its effort and not a pick. A level picked by hand in the dropdown is the user's, low too. Short replies are looked at as any message is since
 that day ("I want all messages looked at too"), the Continue button's "Continue." among them; only a message sent
 while the agent works goes without a look, as it joins the run under way. Checked off screen with the stand-in server (`.dev/stale-cache-test`, warm.ps1), a
 chat of seven messages inside 70 seconds: "[helper low]" first ran on Haiku at medium; "[daily medium]" was the

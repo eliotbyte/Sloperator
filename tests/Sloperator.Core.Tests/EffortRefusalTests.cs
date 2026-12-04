@@ -46,6 +46,38 @@ public class EffortRefusalTests
         Assert.Equal("xhigh", (string)server.Requests[2]["reasoning_effort"]!);
     }
 
+    [Theory]
+    [InlineData(false, "low high", "low")]
+    [InlineData(true, "low high", "high")]
+    [InlineData(true, "low", null)]
+    public async Task A_refusal_retry_applies_only_Autos_medium_floor(bool auto, string supported, string? retried)
+    {
+        var listed = string.Join(", ", supported.Split(' ').Select(level => $"'{level}'"));
+        var server = new ScriptedServer(Sse.Text("ok"));
+        server.Failures.Enqueue((HttpStatusCode.BadRequest,
+            "{\"error\":{\"message\":\"Unsupported value: 'reasoning_effort' does not support 'medium' with this model. Supported values are: "
+            + listed + ".\"}}"));
+        var url = $"http://auto-retry-{Guid.NewGuid():N}/v1";
+        var settings = new ServerSettings
+        {
+            BaseUrl = url, Model = "any-provider/any-model", Effort = auto ? Efforts.Auto : "medium", AutoEffort = "medium",
+            EffortLevels = ["low", "medium", "high"],
+        };
+        var backend = BackendConnection.Create(new HttpClient(server), settings);
+        var context = new Sloperator.Core.Tools.ToolContext
+        {
+            Platform = new FakePlatform(), Settings = new AgentSettings(), WorkingDirectory = Path.GetTempPath(),
+        };
+        var session = new Sloperator.Core.Agent.AgentSession(backend.Client, backend.Options,
+            Sloperator.Core.Tools.ToolRegistry.CreateDefault(false), context, "sys");
+
+        await session.RunAsync("Reply with exactly OK.", new RecordingObserver(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, server.Requests.Count);
+        Assert.Equal("medium", (string?)server.Requests[0]["reasoning_effort"]);
+        Assert.Equal(retried, (string?)server.Requests[1]["reasoning_effort"]);
+    }
+
     [Fact]
     public async Task A_bare_model_list_offers_every_level()
     {

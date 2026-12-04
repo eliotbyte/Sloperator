@@ -139,6 +139,12 @@ public sealed class ChatRequestOptions
     /// </summary>
     public string? Effort { get; set; }
 
+    /// <summary>
+    /// The lowest level <see cref="Effort"/> may adapt to when the server says which levels it takes;
+    /// null permits every level. Auto sets Medium; manual picks and side tasks with their own effort do not.
+    /// </summary>
+    public string? MinimumEffort { get; set; }
+
     public ChatRequestOptions Clone() => (ChatRequestOptions)MemberwiseClone();
 }
 
