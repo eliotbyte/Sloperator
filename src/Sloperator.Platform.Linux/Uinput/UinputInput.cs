@@ -26,7 +26,7 @@ internal interface IKeyboardLayouts
 /// giving it to the "input" group).
 /// </summary>
 /// <remarks>
-/// The pointer's axes span the whole desktop (<paramref name="desktop"/>, in the compositor's
+/// The pointer's axes span the whole desktop (<c>desktop</c>, in the compositor's
 /// coordinates): KWin maps an absolute device's range onto its workspace. Text goes as key presses
 /// of the layout that has each character, switched to for it (<see cref="IKeyboardLayouts"/>) and
 /// back after; the keys of US English and Russian are known (<see cref="Keys"/>).

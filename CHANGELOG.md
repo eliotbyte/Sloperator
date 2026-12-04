@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.6.0] - 2026-12-05
 ### Added
 - **Linux.** Sloperator runs in X11 sessions and on KDE Plasma under Wayland: it sees the screen and the
   windows, uses the mouse and keyboard, types in any language on X11 (US English and Russian layouts under
@@ -1333,7 +1335,8 @@ The first release.
 - A command-line runner, and benchmarks: desktop tasks, 2048 and Unity 2048, clicks, a sysadmin
   lab, a chat stand-in lab and ComfyUI requests.
 
-[unreleased]: https://github.com/forcepusher/Sloperator/compare/1.5.1...HEAD
+[unreleased]: https://github.com/forcepusher/Sloperator/compare/1.6.0...HEAD
+[1.6.0]: https://github.com/forcepusher/Sloperator/compare/1.5.1...1.6.0
 [1.5.1]: https://github.com/forcepusher/Sloperator/compare/1.5.0...1.5.1
 [1.5.0]: https://github.com/forcepusher/Sloperator/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/forcepusher/Sloperator/compare/1.3.0...1.4.0
