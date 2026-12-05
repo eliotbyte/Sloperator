@@ -1,22 +1,25 @@
 # Release check, 5 December 2026
 
-A pass before 1.6.0, on `feature/kimi-fixes` at c3733a65 plus the release preparation in this working tree.
-It covers the code since 1.5.1 with the unit suites, unused-code and XML-documentation checks, and targeted live
-runs on Qwen 3.8, Claude Haiku 5.5, Kimi K3.1 Pro and the default free Nemotron service. The Kimi model and
-effort changes get request-level checks, not just a look at the model's reply.
+A pass before 1.6.0, on `feature/kimi-fixes` at 07d70005 plus the DDS, sub-half-second split and Windows
+title-bar fixes and regression tests in this working tree.
+It covers the code since 1.5.1 with the unit suites, unused-code and XML-documentation checks, targeted live
+runs on Qwen 3.8, Claude Haiku 5.5, Kimi K3.1 Pro and the default free Nemotron service, and a desktop-driven
+editor pass in an isolated portable app. The Kimi model and effort changes get request-level checks, not just a
+look at the model's reply.
 
 ## In short
 
 | Check | Result |
 |---|---|
-| Unit suites on the final tree | App 475 of 475; Core 1,823 passed, 57 opt-in skipped, 0 failed (1,880 total) |
-| Unused members and imports | Clean: IDE0051, IDE0052, IDE0060 and IDE0005, 581 files, no changes needed |
+| Unit suites on the final tree | App 476 of 476; Core 1,826 passed, 57 opt-in skipped, 0 failed (1,883 total) |
+| Unused members and imports | Clean: IDE0051, IDE0052, IDE0060 and IDE0005, 583 files, no changes needed |
 | XML documentation | Solution build succeeded with 0 warnings and 0 errors, apart from the deliberately suppressed incomplete-parameter lists described below |
 | Live reply room, tools and effort | All four providers passed |
 | Real image edit and SVG render tasks | All four providers passed; output files, dimensions and unchanged sources verified |
 | Real video edit and scan tasks | All four providers passed; output durations verified |
 | Unity 2048 follow-up on `00ff9882` | Kimi K3.1 Pro, Qwen 3.8 and Claude Haiku 5.5 passed; all built and smoke-tested a Windows game |
-| Portable `publish/Sloperator.exe` | Built successfully; version 1.6.0.0; 30,998,337 bytes (29.56 MiB) |
+| Desktop editor workflows | Image, Web, video, audio, animated GIF and scene overlays, undo, export and restart persistence passed; DDS error handling, sub-frame splitting and the Windows title bar were fixed and retested |
+| Portable `publish/Sloperator.exe` | Built successfully; version 1.6.0.0; final size and hash below |
 
 No credentials are in the release changes or this report. The isolated CLI roots used for the live runs were
 deleted afterward. `git -c core.whitespace=cr-at-eol diff --check` is clean.
@@ -30,7 +33,7 @@ dotnet format Sloperator.slnx analyzers --no-restore --verify-no-changes \
   --diagnostics IDE0051 IDE0052 IDE0060 IDE0005 --severity info --verbosity detailed
 ```
 
-It formatted 0 of 581 files and exited successfully. Three documentation problems were then fixed, with no
+It formatted 0 of 583 files and exited successfully. Three documentation problems were then fixed, with no
 behaviour changes:
 
 - `MainWindowViewModel.Server.cs`: qualify the `AutoPick` documentation reference so the compiler resolves it.
@@ -131,17 +134,106 @@ spawn in the build. All three closed their game and Unity Editor. The remaining 
 Hub's pre-existing background service, not an Editor left open. The temporary credential-bearing roots were
 deleted, and no supplied key appears in the retained test output.
 
+## Desktop editor pass
+
+The portable app was exercised through its actual Windows UI with its own executable and isolated
+`SloperatorData` folder. This covered the picture editor and inspector, Web preview, video clip editing, sound
+controls, title outlines, trim/freeze undo, and MP4, GIF, upright/square and WAV exports. Files were imported
+through Explorer and the app's own file dialogs; timeline edits were made with real mouse and keyboard input.
+Exported media was also decoded or probed independently rather than accepted only because the UI reported
+success.
+
+The additional overlay and timing checks covered:
+
+- A 12-second, 44.1 kHz mono WAV with beats every 0.5 seconds was imported through **New sound → File…**. Its
+  waveform and beat ticks appeared. Dragging a title from 5 seconds snapped it to the later beat at exactly
+  2.5 seconds in the saved storyboard, rather than merely to a clip boundary.
+- A two-second SMIL SVG scene was added through the app's agent workflow as a full-frame overlay. Preview frames
+  at 0 and 1 seconds showed the expected dark/bright states and left/right circle positions. Independently decoded
+  MP4 frames 0, 15, 30 and 45 confirmed the fade, colour change and ping-pong movement. The first cold preview
+  needed its scene render to finish; revisiting the frame rendered correctly.
+- A bright-green picture with a red circle and blue rectangle was added through the agent with key `#00FF00`.
+  Preview and exported frame 30 retained the icon and underlying animated scene but removed the green background.
+  Green-screen keying is not exposed in the ordinary overlay desktop menu, so this path used the app's agent
+  rather than editing the storyboard by hand.
+- Move-to-playhead, duration, centre/top placement, duplication, delete, run-to-end duplication and their undo
+  operations all preserved or restored the expected saved values. A duplicated keyed picture retained its key.
+  Shortening the animated scene to one second revealed the underlying clip at 1 second while the keyed picture
+  remained; undo restored the two-second scene.
+- The final **Make the video** completed normally. Its MP4 is 142,485 bytes, 320x240 at 30 fps with 61 video
+  frames (2.033333 seconds of video samples), plus a 48 kHz audio track and a 2.047979-second container duration.
+- Closing and relaunching the app, reopening the session through **History**, and seeking to 1 second preserved
+  the storyboard, overlays and correct rendered result. Playback then advanced through the animated fade-out and
+  reached the two-second end normally.
+
+Direct SVG file drops go to chat because SVG is intentionally not in `Storyboard.PictureExtensions`; this was not
+counted as a defect. The log retains the known end-of-video frame-save IOException from 07:36 and the 12:13
+`EntryPointNotFoundException` that was fixed and retested below. No new error appeared during the subsequent GIF,
+image-version, clip-control, fade, valid frame-save or repaired title-bar checks. Audio tracks, waveform and timing
+were checked, but audible output was not subjectively assessed.
+
+### DDS inspector fix and regression tests
+
+Desktop picture inspection exposed a null-reference failure for a valid uncompressed DDS variant that Windows'
+DDS decoder does not support. `UprightPicture` now turns a null `PictureFile.Readable` result into the clear
+message **"Nothing on this PC can read this picture."** instead of passing the unreadable bytes on to Avalonia.
+The File inspector test verifies the friendly message and no picture for that DDS; the Core test verifies that a
+compressed DXT1 DDS still decodes to the expected red/blue pixels through Windows and becomes a readable PNG.
+Both targeted tests passed, and the final complete suites above include them.
+
+### Sub-half-second split fix
+
+A desktop split of a file-backed 0.5125-second clip initially could not preserve both halves: the shared
+0.5-second minimum was too coarse. `Storyboard` now permits file- and scene-backed shots down to one frame while
+keeping the 0.5-second minimum for generated shots. The regression is in `VideoTests`; the real UI split preserved
+0.2375 and 0.275 seconds, and the joined MP4 was independently probed successfully.
+
+### Animated GIF and picture-version checks
+
+An eight-frame, 100-ms-per-frame transparent GIF was attached through the native file dialog and added by the
+app's agent as overlay `o5`, starting at 0 seconds for two seconds in the centre, with no colour key. The existing
+four clips and `o1`–`o4` remained intact. **Make the video** succeeded; the independently probed MP4 was 147,523
+bytes, 320x240 at 30 fps, with 61 video frames, 2.033300 seconds of video and a 2.047979-second audio/container
+duration. Decoded frames showed the GIF shapes moving with the underlying video visible through their transparent
+areas. The test overlay was then removed through its menu.
+
+The Image editor imported a transparent PNG unchanged, then **Turn right** and **Mirror** created versions 2 and
+3 with the checkerboard still visible. Independent pixel checks found the first version byte-identical to its
+source, version 2 exactly a right turn and version 3 exactly a mirror. All three retained 21,935 fully transparent
+pixels and no partially transparent pixels; their dimensions were 240x160, 160x240 and 160x240 respectively.
+
+### Clip controls, fades and frame saving
+
+Real clip-menu checks saved and then undid speed 2x, reverse, volume 25%, mute, Black and white (`color.look: bw`),
+Brighter (`color.brightness: 0.1`), slow zoom from scale 1 to 1.25, Whole with black bars (`fit: fit`), and Dissolve
+with `transitionSeconds: 0.5`. The custom dissolve reduced the four-clip timeline to 1.8 seconds as expected.
+Video-row fade-in and fade-out each changed from their default null value to 0 and returned to null after undo.
+**Save this frame as a picture** at the valid 0:00.0 position created `Desktop video at 0-00.0/Frame.png` and opened
+the Image editor workflow without a new error. Cleanup left four 0.5-second, unmodified clips and overlays `o1`–`o4`.
+
+### Windows title-bar crash fix
+
+At 12:13, **System → Minimize** crashed the portable app with `EntryPointNotFoundException` in
+`Native.PostMessage`. The source-generated `LibraryImport` looked for `PostMessage`, but user32 exports
+`PostMessageW`. `Native.cs` now names that entry point explicitly. `WindowsNativeTests` reproduced the exception
+before the fix and passes afterward. With the rebuilt executable, the real title-bar System menu minimized and
+restored the window normally without another error.
+
 ## Published executable
 
 `scripts/publish.ps1` completed successfully and produced the single-file Windows x64 executable. Its file version
-is **1.6.0.0**, its product version is `1.6.0+c3733a651f8138da2628f9ad207896529118d8af`, and its size is
+is **1.6.0.0**, its product version is `1.6.0+07d70005c6a06e7fd61da0bc6ad173b64f13810c`, and its size is
 **30,998,337 bytes (29.56 MiB)**. SHA-256:
-`9EDDA81C10F04B8D03C9EEFB9B38B6795A0A198A67888F7BD15F9B2F15C8C0E7`.
+`44A8013F714B088B3C657B6922193318C8AC4C0890AF9CC2895C4CD818C81EC8`.
 
-The publish log contains no compiler warnings, trim warnings or errors. It does repeat the known `NU1903`
-high-severity advisory for `Microsoft.DotNet.ILCompiler` 10.0.13 (`GHSA-p3jp-9v83-76w9`), restored by the SDK
-for the temporary project used to run `scripts/pack-runtime.cs`. This packaging-tool advisory remains open;
-the release does not add or change a package dependency.
+The final publish log contains no compiler warnings, trim warnings, NuGet advisories or errors. An earlier publish
+in this pass repeated the known `NU1903` high-severity advisory for `Microsoft.DotNet.ILCompiler` 10.0.13
+(`GHSA-p3jp-9v83-76w9`), restored by the SDK for the temporary project used to run `scripts/pack-runtime.cs`.
+That packaging-tool advisory remains open; the release does not add or change a package dependency.
+
+The exact published file was copied over the isolated desktop app's executable, with matching SHA-256 hashes, and
+launched successfully. It reopened the saved session through History, rendered the animated keyed overlay at
+1 second correctly, and passed the repaired native System-menu minimize/restore check.
 
 ## Not covered here
 

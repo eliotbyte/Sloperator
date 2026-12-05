@@ -39,6 +39,20 @@ public sealed class StoryboardTests : IDisposable
     }
 
     [Fact]
+    public void A_file_or_scene_clip_keeps_sub_half_second_halves_but_a_generated_clip_keeps_its_minimum()
+    {
+        var board = Storyboard.Parse("""
+            {"fps": 30, "shots": [{"id": "generated", "seconds": 0.25}, {"id": "file", "file": "clip.mp4", "seconds": 0.25},
+                                  {"id": "scene", "scene": "scene.svg", "seconds": 0.25}, {"id": "frame", "file": "clip.mp4", "seconds": 0.001}]}
+            """);
+
+        Assert.Equal(0.5, board.Shot("generated")!.Seconds);
+        Assert.Equal(0.25, board.Shot("file")!.Seconds);
+        Assert.Equal(0.25, board.Shot("scene")!.Seconds);
+        Assert.Equal(1.0 / 30, board.Shot("frame")!.Seconds, 10);
+    }
+
+    [Fact]
     public void A_new_piece_never_gets_the_files_one_taken_out_left_and_a_renamed_video_keeps_its_joined_video()
     {
         var board = Storyboard.Parse("""{"title": "Rain", "shots": [{"id": "s1", "name": "drops", "prompt": "rain"}, {"id": "s2", "name": "puddle", "prompt": "more rain"}]}""");
