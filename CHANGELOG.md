@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`sloperator-cli` for scripts and AI agents.** `publish.ps1 -Cli` and `publish.sh --cli` build it as one small
   file. Put next to Sloperator, it runs a task with the app's settings. `--quiet` prints only the answer and
   where the full log is, and `--help` explains every option.
-- **Linux: see and stop what the agent left running.** When a chat's commands leave programs running, a chip
+- **See and stop what the agent left running.** When a chat's commands leave programs running, a chip
   over the message box shows how many there are and how much memory they take. It turns red when they take a
   lot. Click it for the list, with Stop on each one. When you leave or delete such a chat, Sloperator asks
   whether to stop them or keep them running.

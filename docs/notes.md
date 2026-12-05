@@ -5999,7 +5999,24 @@ what it left running; without scopes, the user's processes with its `SLOPERATOR_
 (one that cleared its environment is missed). The result gets a line a process, biggest first (eight at
 most): pid, name, resident memory (`/proc/<pid>/statm`), command line; and that they run until ended by
 their pid. The tool's description says the result lists them and to end what the task no longer needs,
-above all virtual machines. Windows lists none yet (the interface's defaults).
+above all virtual machines.
+
+**On Windows** (`Platform.Windows/ChatJobs`) there is no such crash to keep apart from: no kernel ends a program
+for memory and systemd its parent with it, allocations just fail. But programs left running pile up just the
+same, so a chat's commands go into a job object of its own, `Local\Sloperator-chat-<chat>`. `ShellTool` hands
+the PowerShell it started to the platform at once (`ShellStarted`), which assigns it to the job: PowerShell
+takes a few hundred milliseconds to start before it runs the command, so it is in before it can start
+anything, and what it starts after is in the job too, Start-Process and all. The job has no kill-on-close:
+a program the user kept outlives Sloperator, and the job by its name while they keep it (a later run opens it
+with `OpenJobObjectW`; not checked). What a command left running is the job's processes
+(`JobObjectBasicProcessIdList`) less those in it as the command started; a chat's programs are all of them,
+with their working set as memory and the command line from `ProcessCommandLine`. A console program's
+`conhost` is left out of the list: it goes with the program. Stop posts WM_CLOSE to each one's visible
+windows, then ends what is still there after 5 s with `Process.Kill`, so an editor that asks whether to save
+loses its unsaved work after 5 s. Not in the job: what Windows starts for a command outside it (a file opened
+in a Word already running, Store apps) and programs that break away from their job.
+`ChatProgramsTests` runs a command that leaves one program (`ping` on Windows, `sleep` on Linux) and checks
+the result, the list and Stop; it passed on Linux, and on Windows it has not been run yet.
 
 **In the window** (`MainWindowViewModel.Programs`): over the message box, a chip with the chat's programs
 (every process in its slice, or with its `SLOPERATOR_CHAT`), "3 programs running · 9.4 GB", only while
@@ -6021,7 +6038,7 @@ chat is already there, and a later one replaces it. Kept, they show in that chat
 Programs with a window aren't told from those without: `ScreenWindow` has no pid.
 
 Still to do: closing the window doesn't ask, finding the scopes of an earlier run at start with a list of
-what was kept running, a Job Object a chat on Windows, a memory limit on `sloperator.slice`. Programs in
+what was kept running, a memory limit on `sloperator.slice`. Programs in
 scopes outlive Sloperator when it quits, as `setsid -f` ones mostly did.
 
 

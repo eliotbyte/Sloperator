@@ -26,6 +26,7 @@ public sealed partial class ShellTool : Tool
         // died at once: Windows PowerShell drops the quotes inside the arguments.
         "To start something that keeps running after the command (a second PowerShell), write its commands to a .ps1 file and start that with -File: " +
         "Windows PowerShell drops the quotes inside -ArgumentList. " +
+        "The result lists what a command left running (pid, memory): end what the task no longer needs by its pid, above all big ones such as virtual machines. " +
         "Don't install software on this PC with it (pip, npm, winget) unless the task needs it here.";
     public override ToolRisk Risk => ToolRisk.Risky;
     public override JsonObject Parameters => Schema(
@@ -111,6 +112,7 @@ public sealed partial class ShellTool : Tool
         try
         {
             process.Start();
+            ctx.Platform.ShellStarted(process, group);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

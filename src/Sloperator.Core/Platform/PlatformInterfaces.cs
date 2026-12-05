@@ -244,6 +244,12 @@ public interface IPlatformServices
     /// </summary>
     ProcessStartInfo CreateShellStartInfo(string command, ShellGroup group) => CreateShellStartInfo(command);
 
+    /// <summary>
+    /// The command of <paramref name="group"/> has just started as <paramref name="process"/>: where the OS keeps
+    /// a group from outside (a job object on Windows), it is put in it now, before it can start anything.
+    /// </summary>
+    void ShellStarted(Process process, ShellGroup group) { }
+
     /// <summary>The programs of <paramref name="group"/> still running once its shell has ended; none where they can't be found.</summary>
     IReadOnlyList<LeftProgram> LeftRunning(ShellGroup group) => [];
 
