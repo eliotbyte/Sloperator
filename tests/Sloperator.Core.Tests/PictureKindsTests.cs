@@ -210,5 +210,48 @@ public class PictureKindsTests : IDisposable
         // The file isn't held: it can be deleted at once.
         File.Delete(path);
     }
+
+    [Fact]
+    public void A_dxt1_dds_is_read_by_windows_own_decoder()
+    {
+        PictureFile.Os ??= Sloperator.Platform.Windows.WindowsPictures.Decode;
+        var bytes = Dxt1Dds();
+        var raw = Sloperator.Platform.Windows.WindowsPictures.Decode(bytes)!;
+        Assert.Equal((8, 4), (raw.Width, raw.Height));
+        Assert.InRange(raw.Bgra[0], 55, 65);
+        Assert.InRange(raw.Bgra[2], 195, 210);
+
+        var png = PictureFile.Readable(bytes)!;
+        using var picture = SKBitmap.Decode(png);
+        Assert.Equal((8, 4), (picture.Width, picture.Height));
+        var red = At(picture, 1, 1);
+        var blue = At(picture, 6, 1);
+        Assert.InRange(red.R, 195, 210);
+        Assert.InRange(red.G, 55, 65);
+        Assert.InRange(red.B, 55, 65);
+        Assert.InRange(blue.B, 195, 210);
+        Assert.InRange(blue.R, 55, 65);
+        Assert.InRange(blue.G, 85, 95);
+    }
+
+    /// <summary>Two DXT1 blocks, each a flat colour: red on the left, blue on the right.</summary>
+    private static byte[] Dxt1Dds()
+    {
+        using var file = new MemoryStream();
+        using var w = new BinaryWriter(file);
+        w.Write("DDS "u8);
+        w.Write(124); w.Write(0x81007); w.Write(4); w.Write(8); w.Write(16); w.Write(0); w.Write(0);
+        for (var i = 0; i < 11; i++) w.Write(0);
+        w.Write(32); w.Write(4); w.Write(0x31545844); w.Write(0);
+        w.Write(0); w.Write(0); w.Write(0); w.Write(0);
+        w.Write(0x1000); w.Write(0); w.Write(0); w.Write(0); w.Write(0);
+        foreach (var (r, g, b) in new[] { (200, 60, 60), (60, 90, 200) })
+        {
+            var colour = (ushort)((r >> 3) << 11 | (g >> 2) << 5 | b >> 3);
+            w.Write(colour); w.Write(colour); w.Write(0);
+        }
+        w.Flush();
+        return file.ToArray();
+    }
 #endif
 }

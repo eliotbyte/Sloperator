@@ -386,10 +386,6 @@ internal static partial class TextEdit
     }
 
     /// <summary>
-    /// Paragraphs for <paramref name="text"/> by <paramref name="table"/>, one a line ("# " a heading), looking as the
-    /// body's last plain paragraph before it does: not a heading's look, as a table often has its heading over it.
-    /// </summary>
-    /// <summary>
     /// Adds <paramref name="text"/> at the end of a Word document's body, before its section settings and any empty
     /// paragraphs that close it, as paragraphs looking as its last plain one does: Haiku 5.5 gave an empty old_text to
     /// add a closing line, and was told to give the paragraph it goes after (2026-11-10).
@@ -409,6 +405,10 @@ internal static partial class TextEdit
             body.Add(made);
     }
 
+    /// <summary>
+    /// Paragraphs for <paramref name="text"/> by <paramref name="table"/>, one a line ("# " a heading), looking as the
+    /// body's last plain paragraph before it does: not a heading's look, as a table often has its heading over it.
+    /// </summary>
     private static IEnumerable<XElement> Paragraphs(XElement table, string text)
     {
         static bool Heading(XElement p) => p.Element(W + "pPr")?.Element(W + "pStyle")?.Attribute(W + "val")?.Value is { } style

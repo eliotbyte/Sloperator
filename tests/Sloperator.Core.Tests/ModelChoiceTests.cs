@@ -185,7 +185,7 @@ public class ModelChoiceTests
         Assert.Equal(same, ModelChoice.IsSameModel(a, b));
 
     [Fact]
-    public async Task Among_equally_strong_models_the_loaded_one_wins_then_the_first_listed()
+    public async Task Among_equally_strong_models_the_loaded_one_wins_then_the_ordinal_id()
     {
         // A second 6-bit build of the loaded model, listed first: the loaded one needs no loading.
         var loaded = UsersModel("qwen3.8-27b@q6_k_xl");
@@ -194,8 +194,44 @@ public class ModelChoiceTests
         other["loaded_instances"] = new JsonArray();
         Assert.Equal("qwen3.8-27b@q6_k_xl", (await Probe(LmStudio([other, loaded]))).Model);
 
+        // With both unloaded, the shorter id wins even when the server lists it second.
         loaded["loaded_instances"] = new JsonArray();
-        Assert.Equal("qwen3.8-27b@q6_k", (await Probe(LmStudio([other, loaded]))).Model);
+        Assert.Equal("qwen3.8-27b@q6_k", (await Probe(LmStudio([loaded, other]))).Model);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Equal_models_use_id_order_not_server_order_for_any_provider(bool reversed)
+    {
+        // Arbitrary ids: no provider, model family or variant suffix can be special-cased.
+        const string firstById = "alpha", other = "zeta";
+        var ids = reversed ? new[] { other, firstById } : new[] { firstById, other };
+
+        var probe = await Probe(new() { ["/v1/models"] = Ids(ids) });
+
+        Assert.True(probe.Reachable, probe.Message);
+        Assert.Equal(firstById, probe.Model);
+        Assert.NotNull(probe.Auto);
+        Assert.All(new[] { probe.Auto.Helper, probe.Auto.Daily, probe.Auto.Complex }, model => Assert.Equal(firstById, model.Id));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Auto_stays_on_regular_Kimi_when_the_server_changes_list_order(bool highspeedFirst)
+    {
+        const string regular = "kimi-k3.1-pro", highspeed = "kimi-k3.1-pro-highspeed";
+        var ids = highspeedFirst ? new[] { highspeed, regular } : new[] { regular, highspeed };
+
+        var probe = await Probe(new() { ["/v1/models"] = Ids(ids) });
+
+        Assert.True(probe.Reachable, probe.Message);
+        Assert.Equal(regular, probe.Model);
+        Assert.NotNull(probe.Auto);
+        Assert.All(new[] { probe.Auto.Helper, probe.Auto.Daily, probe.Auto.Complex }, model => Assert.Equal(regular, model.Id));
+        Assert.Contains(regular, probe.Models);
+        Assert.Contains(highspeed, probe.Models);
     }
 
     [Theory]
@@ -445,9 +481,9 @@ public class ModelChoiceTests
         Assert.Equal("Llama-3.3-70B-Instruct-FP8", probe.Model);
         Assert.Equal("70B, 8-bit", probe.ModelDetails);
 
-        // Nothing tells the sizes: the first model that can chat, in the server's order.
+        // Nothing tells the sizes: an exact tie goes by id, never by the server's changeable order.
         var hosted = await Probe(new() { ["/v1/models"] = Ids(["whisper-1", "gpt-4o-mini", "gpt-4o"]) });
-        Assert.Equal("gpt-4o-mini", hosted.Model);
+        Assert.Equal("gpt-4o", hosted.Model);
         Assert.Equal(["gpt-4o-mini", "gpt-4o"], hosted.Models);
 
         // A server that lists nothing is taken at its word that the picked model is there.

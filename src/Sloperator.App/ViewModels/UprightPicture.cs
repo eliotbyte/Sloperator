@@ -40,8 +40,8 @@ internal static class UprightPicture
             stream.CopyTo(all);
             bytes = all.ToArray();
         }
-        // A kind Skia doesn't read (a TIFF, a Targa texture, a phone's HEIC) as a PNG of it; one nothing reads is left for the decoder below to refuse.
-        bytes = PictureFile.Readable(bytes) ?? bytes;
+        // A kind Skia doesn't read (a TIFF, a Targa texture, a phone's HEIC) as a PNG of it; one nothing reads gets a clear reason, not Avalonia's null reference.
+        bytes = PictureFile.Readable(bytes) ?? throw new InvalidDataException("Nothing on this PC can read this picture.");
         if (Turned(bytes) is { } upright)
             using (upright)
             {

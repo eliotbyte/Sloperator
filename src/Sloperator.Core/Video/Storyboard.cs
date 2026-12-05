@@ -859,8 +859,11 @@ public sealed partial class Storyboard
             if (s.Seed <= 0)
                 s.Seed = NewSeed();
             // A minute at most for a clip a model makes; a file of the user's or a drawn scene runs as long as it runs
-            // (a shot cut from a recording, or a whole recording made smaller, was cut off at a minute).
-            s.Seconds = s.Seconds <= 0 ? 5 : Math.Clamp(s.Seconds, 0.5, Clean(s.File) is not null ? MaxFileSeconds : Clean(s.Scene) is not null ? MaxSceneSeconds : 60);
+            // (a shot cut from a recording, or a whole recording made smaller, was cut off at a minute). Split and Trim
+            // can make a file or scene shorter than half a second, down to one frame; a generated clip keeps that minimum.
+            var source = Clean(s.File) is not null || Clean(s.Scene) is not null;
+            s.Seconds = s.Seconds <= 0 ? 5 : Math.Clamp(s.Seconds, source ? 1.0 / Fps : 0.5,
+                Clean(s.File) is not null ? MaxFileSeconds : Clean(s.Scene) is not null ? MaxSceneSeconds : 60);
             s.Prompt ??= "";
             s.Camera ??= "";
             s.Line ??= "";

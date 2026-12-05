@@ -46,6 +46,38 @@ public class EffortRefusalTests
         Assert.Equal("xhigh", (string)server.Requests[2]["reasoning_effort"]!);
     }
 
+    [Theory]
+    [InlineData(false, "low high", "low")]
+    [InlineData(true, "low high", "high")]
+    [InlineData(true, "low", null)]
+    public async Task A_refusal_retry_applies_only_Autos_medium_floor(bool auto, string supported, string? retried)
+    {
+        var listed = string.Join(", ", supported.Split(' ').Select(level => $"'{level}'"));
+        var server = new ScriptedServer(Sse.Text("ok"));
+        server.Failures.Enqueue((HttpStatusCode.BadRequest,
+            "{\"error\":{\"message\":\"Unsupported value: 'reasoning_effort' does not support 'medium' with this model. Supported values are: "
+            + listed + ".\"}}"));
+        var url = $"http://auto-retry-{Guid.NewGuid():N}/v1";
+        var settings = new ServerSettings
+        {
+            BaseUrl = url, Model = "any-provider/any-model", Effort = auto ? Efforts.Auto : "medium", AutoEffort = "medium",
+            EffortLevels = ["low", "medium", "high"],
+        };
+        var backend = BackendConnection.Create(new HttpClient(server), settings);
+        var context = new Sloperator.Core.Tools.ToolContext
+        {
+            Platform = new FakePlatform(), Settings = new AgentSettings(), WorkingDirectory = Path.GetTempPath(),
+        };
+        var session = new Sloperator.Core.Agent.AgentSession(backend.Client, backend.Options,
+            Sloperator.Core.Tools.ToolRegistry.CreateDefault(false), context, "sys");
+
+        await session.RunAsync("Reply with exactly OK.", new RecordingObserver(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, server.Requests.Count);
+        Assert.Equal("medium", (string?)server.Requests[0]["reasoning_effort"]);
+        Assert.Equal(retried, (string?)server.Requests[1]["reasoning_effort"]);
+    }
+
     [Fact]
     public async Task A_bare_model_list_offers_every_level()
     {
@@ -76,6 +108,22 @@ public class EffortRefusalTests
         Assert.DoesNotContain("max", taken);
         var probe = await ServerProbe.CheckAsync(http, new ServerSettings { BaseUrl = url, ApiKey = key!, Model = model }, TestContext.Current.CancellationToken);
         Assert.Equal(taken, probe.Efforts);
+    }
+
+    [Theory]
+    [InlineData("kimi-k3.1-pro")]
+    [InlineData("any-provider/any-model")]
+    public void Model_list_valid_efforts_give_the_levels_the_dropdown_offers_for_any_model(string id)
+    {
+        // The shape Moonshot gave both K3.1 Pro variants on 2026-12-04, applied to any model id.
+        var entry = System.Text.Json.Nodes.JsonNode.Parse("""
+            {"id":"kimi-k3.1-pro","reasoning_efforts":{"support":true,"valid_efforts":["low","high","max"],"default_effort":"max"}}
+            """)!.AsObject();
+        entry["id"] = id;
+
+        var model = ServerProbe.FromListEntry(new ModelInfo(id), entry);
+
+        Assert.Equal(["low", "high", "max"], model.Efforts);
     }
 
     /// <summary>A server whose model list is ids alone, as proxyapi.ru's; everything else is not found.</summary>

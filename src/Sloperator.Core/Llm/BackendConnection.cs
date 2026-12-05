@@ -21,6 +21,8 @@ public sealed record BackendConnection(OpenAiChatClient Client, ChatRequestOptio
             SendReasoning = true,
             Extra = new JsonObject { ["chat_template_kwargs"] = new JsonObject { ["preserve_thinking"] = true } },
             Effort = server.EffortInUse,
+            // Keep Auto's floor when a refusal reveals a different set of levels during this run.
+            MinimumEffort = server.EffortOnAuto ? Efforts.Default : null,
         },
         server.SupportsVision,
         server.ContextSize);

@@ -235,7 +235,7 @@ public sealed partial class MainWindowViewModel : IModelServerSwitch
 
     /// <summary>
     /// The model dropdown's first row (the user, 2026-11-09): no model picked by hand, and the helper model
-    /// picks one of the three in Settings for each message (see <see cref="AutoPick"/>).
+    /// picks one of the three in Settings for each message (see <see cref="Sloperator.Core.Agent.AutoPick"/>).
     /// </summary>
     public const string AutoModelItem = "Auto";
 

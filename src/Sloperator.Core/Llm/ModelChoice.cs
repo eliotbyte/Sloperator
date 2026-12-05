@@ -278,9 +278,10 @@ public static partial class ModelChoice
     /// then the most parameters, a mixture of experts counted as the dense model it is about as
     /// strong as (<see cref="DenseEquivalent"/>); then, between equal scores and sizes, a later
     /// version scored as the one it follows; then the most bits per weight; then one already
-    /// loaded, which answers without loading; then the server's own order. A size or quantization
-    /// nothing tells counts below every known one, and a file far too small for its size and
-    /// quantization (<see cref="LooksIncomplete"/>) comes last.
+    /// loaded, which answers without loading; then id in ordinal order, so equal choices don't move
+    /// when the server changes its list order. Every model and provider follows these same rules.
+    /// A size or quantization nothing tells counts below every known one, and a file far too small
+    /// for its size and quantization (<see cref="LooksIncomplete"/>) comes last.
     /// </summary>
     public static ModelInfo? Strongest(IEnumerable<ModelInfo> offered) => Ranked(offered).FirstOrDefault().Model;
 
@@ -299,6 +300,7 @@ public static partial class ModelChoice
             .ThenByDescending(x => x.Rating is { Exact: false })
             .ThenByDescending(x => x.Model.Bits ?? -1)
             .ThenByDescending(x => x.Model.Loaded)
+            .ThenBy(x => x.Model.Id, StringComparer.Ordinal)
             .Select(x => (x.Model, x.Able, x.Score))
             .ToList();
     }

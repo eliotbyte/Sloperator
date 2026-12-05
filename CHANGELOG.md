@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.6.0] - 2026-12-05
 ### Added
 - **Linux.** Sloperator runs in X11 sessions and on KDE Plasma under Wayland: it sees the screen and the
   windows, uses the mouse and keyboard, types in any language on X11 (US English and Russian layouts under
@@ -127,6 +129,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a workbook stays a real Excel chart; a picture in a Word, PowerPoint or PDF file is made one of the three ways.
 
 ### Fixed
+- **Auto effort never adapts below Medium.** On a model offering Low, High and Max, Auto starts at High instead of
+  resolving Medium to Low; refusal retries keep the same floor. If no Medium-or-higher level is available, Auto sends
+  no explicit effort. A manually selected Low and the Auto evaluator's own Low effort are unchanged.
+- **Kimi K3.1 Pro's effort dropdown offers only Low, High and Max,** the levels Moonshot lists,
+  instead of offering Medium and Extra high too.
+- **Auto stays on regular Kimi K3.1 Pro.** Exact model ties use deterministic ID order on every
+  server instead of a server's varying list order. Highspeed remains available to pick yourself.
 - **PDFs with letters beyond plain English** were not written on Linux; they are now.
 - **The Audio editor** at times said "Nothing on this PC can play this sound" of a sound it could play.
 - A clip made from a picture of yours, or from a drawn scene with small things moving over a still background,
@@ -1326,7 +1335,8 @@ The first release.
 - A command-line runner, and benchmarks: desktop tasks, 2048 and Unity 2048, clicks, a sysadmin
   lab, a chat stand-in lab and ComfyUI requests.
 
-[unreleased]: https://github.com/forcepusher/Sloperator/compare/1.5.1...HEAD
+[unreleased]: https://github.com/forcepusher/Sloperator/compare/1.6.0...HEAD
+[1.6.0]: https://github.com/forcepusher/Sloperator/compare/1.5.1...1.6.0
 [1.5.1]: https://github.com/forcepusher/Sloperator/compare/1.5.0...1.5.1
 [1.5.0]: https://github.com/forcepusher/Sloperator/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/forcepusher/Sloperator/compare/1.3.0...1.4.0

@@ -250,10 +250,16 @@ public static partial class ServerProbe
             Vision = inputs is null ? name.Vision : inputs.Contains("image"),
             Tools = parameters is null ? name.Tools : parameters.Contains("tools"),
             Free = pricing is null ? name.Free : Price(pricing["prompt"]) is { } inPrice && Price(pricing["completion"]) is { } outPrice ? inPrice == 0 && outPrice == 0 : null,
-            Efforts = ClaudeEfforts(entry) ?? ListedEfforts(parameters),
+            Efforts = ClaudeEfforts(entry) ?? ValidEfforts(entry) ?? ListedEfforts(parameters),
         };
 
         static List<string>? Strings(JsonNode? node) => node is JsonArray a ? a.Select(Str).OfType<string>().ToList() : null;
+
+        // Any OpenAI-compatible list can name levels here (Moonshot K3.1 Pro: low, high and max).
+        static IReadOnlyList<string>? ValidEfforts(JsonObject entry) =>
+            entry["reasoning_efforts"]?["valid_efforts"] is JsonArray options
+                ? Efforts.Of(options.Select(Str).OfType<string>())
+                : null;
 
         // A model listed as taking "reasoning" is offered every level, and its server's refusal of
         // one says which it takes (see OpenAiChatClient.LearnEfforts). Asked for none, Claude 5

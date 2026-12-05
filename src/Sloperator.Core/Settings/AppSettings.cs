@@ -98,9 +98,15 @@ public sealed class ServerSettings
     [JsonIgnore]
     public IReadOnlyList<string> EffortLevels { get; set; } = [];
 
-    /// <summary>The effort requests ask for: <see cref="Effort"/> (on Auto the level picked), or the nearest level the model takes; null when it takes none.</summary>
+    /// <summary>
+    /// The effort requests ask for: <see cref="Effort"/> (on Auto the level picked), or the nearest level the model
+    /// takes. Auto never adapts below <see cref="Efforts.Default"/>; null when it takes none, or Auto has no level at
+    /// or above that floor, in which case no explicit effort is sent.
+    /// </summary>
     [JsonIgnore]
-    public string? EffortInUse => Efforts.Nearest(EffortOnAuto ? AutoEffort ?? Efforts.Default : Effort, EffortLevels);
+    public string? EffortInUse => EffortOnAuto
+        ? Efforts.NearestAtLeast(AutoEffort ?? Efforts.Default, EffortLevels, Efforts.Default)
+        : Efforts.Nearest(Effort, EffortLevels);
 
     /// <summary>
     /// Assumed context window when the server doesn't report one. If the real one is smaller, the
@@ -328,6 +334,13 @@ public static class Efforts
         var at = Rank(wanted) is var r and >= 0 ? r : Rank(Default);
         return offered.OrderBy(l => Math.Abs(Rank(l) - at)).ThenBy(Rank).First();
     }
+
+    /// <summary>
+    /// <see cref="Nearest"/>, considering only known levels at or above <paramref name="minimum"/>; null when none qualify.
+    /// Unknown offered levels never qualify, rather than silently slipping below the floor.
+    /// </summary>
+    public static string? NearestAtLeast(string wanted, IReadOnlyList<string> offered, string minimum) =>
+        Rank(minimum) is var floor && floor >= 0 ? Nearest(wanted, offered.Where(level => Rank(level) >= floor).ToList()) : null;
 
     /// <summary>Whether <paramref name="level"/> is more effort than <paramref name="other"/>; a level nobody knows is above none.</summary>
     public static bool Above(string level, string other) => Rank(level) > Rank(other) && Rank(other) >= 0;

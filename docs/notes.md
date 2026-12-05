@@ -4234,6 +4234,12 @@ alone can't tell DeepSeek V4 Flash, 81%, from Claude Fable 5, 82%), its `openrou
 `pareto-code` routers (a model per request breaks prompt caching and makes costs hard to foresee)
 and Artificial Analysis's own API (its free key is for internal use only).
 
+**Universal model/provider behavior** (the user, 2026-12-04): fixes must not be hardcoded to a
+provider, a model name or a variant suffix. Use metadata the server declares, or a rule applied
+identically to every model and provider. Where the metadata doesn't distinguish models, don't invent
+a name test: make the common rule deterministic and document its limits. Cover the common rule with
+arbitrary model ids as well as the reported real-world case.
+
 Where the server reports no scores, Sloperator goes by Terminal-Bench 2.1, a benchmark of agent tasks done in a terminal,
 with the scores Artificial Analysis measured running every model the same way: Sloperator has those
 of the models that solve at least a fifth of it (Qwen3.8 27B 79.8%, Qwen3.6 27B 60.7%, Gemma 4
@@ -4244,8 +4250,14 @@ also the closed ones its chart had, Claude Fable 5.1 91.4% to Claude Sonnet 5 80
 later version or a larger size of a listed model counts as at least as strong as it (a Qwen3.9 27B
 as Qwen3.8 27B, a Qwen3.5 27B as Qwen3.5 9B), and quantized builds as the model they are built from.
 Models without a score come after those, ranked by size: the most parameters, then the most bits
-per weight (Q6 before Q4), and between equals one the server has loaded already. That choice isn't
-saved, so a stronger model added later takes over. LM Studio reports each model's size,
+per weight (Q6 before Q4), and between equals one the server has loaded already. Exact ties use ids
+in ordinal order, never the server's answer order or a model/provider special case. Moonshot changed
+that order between requests on 2026-12-04, making Auto alternate between `kimi-k3.1-pro` and
+`kimi-k3.1-pro-highspeed`; the base id sorts before the longer variant id, so Auto stays on regular
+and both remain in the dropdown for a manual pick. The same rule guarantees a stable pick for every
+provider; where two entries are equal in every known property, as both Kimi variants were that day,
+it makes no further semantic claim about them. That choice isn't saved, so a stronger model added
+later takes over. LM Studio reports each model's size,
 quantization and image support; for other servers they are read from the names
 (`qwen3.8-27b@q6_k_xl`, `Llama-3.3-70B-Instruct-AWQ`), the table says which listed models take no
 images, and a mixture of experts such as `30b-a3b` counts as the dense model it is about as strong
@@ -4326,6 +4338,8 @@ next message. No name decides which levels a model takes: its server's list does
 else every level is offered and the server's refusal of one narrows them. It is greyed out for a
 model whose server says it takes none, saying why in its tooltip:
 - Anthropic's model list says each model's levels (`capabilities.effort`).
+- Moonshot's `/v1/models` names them in `reasoning_efforts.valid_efforts`: both K3.1 Pro variants
+  took low, high and max, default max, on 2026-12-04. The dropdown offers just those.
 - OpenRouter and Kilo list `reasoning` among a model's `supported_parameters`; such a model is
   offered every level. No branching by
   provider: the effort goes as `reasoning_effort` everywhere, which OpenRouter and Kilo take as
@@ -4483,8 +4497,11 @@ daily driver (`ServerSettings.AutoTier`, not saved). The effort dropdown's first
 "Auto (Medium)" before a message picked one, as the model dropdown says the daily driver then (it said plain "Auto"
 beside "Auto (claude-sonnet-5-5)"; "Auto" alone is left for a model that takes no effort), in a slot as wide as "Auto (Extra high)" on Auto and as "Extra high" otherwise (`EffortBoxSlot`; it was a fixed 112, as
 wide as "Extra high", then Auto's widest in every mode, 57 px of the model dropdown beside it at 125%). On Auto, `EffortInUse` is
-the picked level (`ServerSettings.AutoEffort`, not saved), medium before one is, the nearest the model takes as
-always. Both dropdowns are on Auto until one is picked (the user, 2026-11-11: "both model and effort to auto by
+the picked level (`ServerSettings.AutoEffort`, not saved), medium before one is, adapted to the nearest level the model
+takes at or above medium (`Efforts.NearestAtLeast`). With low, high and max on offer, medium therefore becomes high:
+the old nearest-level rule saw low and high as equally close and deliberately chose low. If every offered level is below
+medium, Auto sends no explicit effort and the closed dropdown says "Auto" alone; a manual pick still uses the ordinary
+nearest-level rule. Both dropdowns are on Auto until one is picked (the user, 2026-11-11: "both model and effort to auto by
 default"): a fresh install, or a settings.json without `server.effort`; a level saved stays. The effort's default was
 medium until then, as on Kilo's free model with no key Auto effort adds an evaluation to every message (when the
 model takes a level) with no model to choose. switch_model with no model, which was "Sloperator's own pick", is Auto.
@@ -4580,8 +4597,10 @@ give the level that fits that model", and of the cost "Another model, or another
 full price, so change either only when the task needs it"; with no model to pick it lists the levels from the one
 in use up ("effort: high, xhigh or max"). Low is no longer offered at all, on a first message or later ("Efforts,
 least to most: medium, high, xhigh, max. ... Most tasks need medium"), and an answer that says low all the same is
-taken as medium (`AutoPick.Read`); the helper's own look still runs at low, which is its effort and not a pick. A
-level picked by hand in the dropdown is the user's, low too. Short replies are looked at as any message is since
+taken as medium (`AutoPick.Read`). The floor also holds when the pick is adapted to a model's supported levels, on the
+Switch card, and when a refusal retry learns a different set: `ChatRequestOptions.MinimumEffort` carries it through the
+run's step and handoff requests. A named side task clears that inherited floor, so the helper's own look still runs at
+low, which is its effort and not a pick. A level picked by hand in the dropdown is the user's, low too. Short replies are looked at as any message is since
 that day ("I want all messages looked at too"), the Continue button's "Continue." among them; only a message sent
 while the agent works goes without a look, as it joins the run under way. Checked off screen with the stand-in server (`.dev/stale-cache-test`, warm.ps1), a
 chat of seven messages inside 70 seconds: "[helper low]" first ran on Haiku at medium; "[daily medium]" was the

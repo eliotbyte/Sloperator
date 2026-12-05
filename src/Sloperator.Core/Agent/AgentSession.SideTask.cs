@@ -89,6 +89,8 @@ public sealed partial class AgentSession
         var options = StepOptions().Clone();
         options.Model = on.Model;
         options.Effort = on.Effort;
+        // A side task's own effort is independent of the main run: Auto's evaluation deliberately uses Low.
+        options.MinimumEffort = null;
         return options;
     }
 
