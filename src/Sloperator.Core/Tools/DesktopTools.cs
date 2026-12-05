@@ -84,7 +84,6 @@ public abstract class DesktopActionTool : Tool
         await WaitForHandsOffAsync(ctx, ct).ConfigureAwait(false);
         string text;
         ClickCheck? check;
-        TypeCheck? typed;
         // Nothing the user does gets in the way of the action, nor between its looking again and acting.
         using (var locked = ctx.Platform.UserInput.Lock(UsesMouse))
         {
@@ -98,7 +97,7 @@ public abstract class DesktopActionTool : Tool
                 return now with { Text = $"Nothing was done: {why}. This is the screen now; do it again if it still applies.\n" + now.Text };
             }
             ctx.UserPressesAtAct = ctx.Platform.UserInput.Presses;
-            (text, check, typed) = await ActAsync(args, ctx, ct).ConfigureAwait(false);
+            (text, check) = await ActAsync(args, ctx, ct).ConfigureAwait(false);
             if (SetsFocus)
                 ctx.ClickedAtPresses = ctx.UserPressesAtAct;
         }
@@ -117,21 +116,14 @@ public abstract class DesktopActionTool : Tool
                     "Stop without clicking again only if the zoom shows it is already selected or switched on (a tool, a tab, a checkbox), " +
                     "which a click doesn't change, and say so in your reply. If it only needs more time to respond, wait instead; " +
                     "if you clicked an empty spot only to focus a window, ignore this.";
-        if (typed is not null)
-        {
-            ctx.TypedNowhere = await typed.NothingShowedAsync(ctx, ct).ConfigureAwait(false);
-            if (ctx.TypedNowhere)
-                text += "\n" + TypeCheck.Note;
-        }
         var shot = ScreenshotTool.Take(ctx);
         return shot with { Text = text + "\n" + shot.Text };
     }
 
     /// <summary>
-    /// What an action did; for a click, also the screen just before it, to tell a miss by (see <see cref="ClickCheck"/>),
-    /// and for typing, to tell text that went nowhere by (see <see cref="TypeCheck"/>).
+    /// What an action did; for a click, also the screen just before it, to tell a miss by (see <see cref="ClickCheck"/>).
     /// </summary>
-    private protected readonly record struct Acted(string Text, ClickCheck? Check = null, TypeCheck? Typed = null)
+    private protected readonly record struct Acted(string Text, ClickCheck? Check = null)
     {
         public static implicit operator Acted(string text) => new(text);
     }
@@ -506,7 +498,6 @@ public sealed partial class TypeTextTool : DesktopActionTool
     {
         var text = EnterForEscapedBreaks(RequireString(args, "text"));
         ctx.Platform.HostWindow.YieldFocus();
-        var check = TypeCheck.Start(ctx, text);
         // Long text takes seconds: typing to the agent that starts meanwhile holds the rest, which
         // then goes back to the window it was meant for, not into the user's message.
         for (var at = 0; at < text.Length; at += Chunk)
@@ -516,12 +507,12 @@ public sealed partial class TypeTextTool : DesktopActionTool
             ct.ThrowIfCancellationRequested();
             // The user's keys and clicks go nowhere while it types, but they want the keyboard back.
             if (at > 0 && UserCameIn(ctx))
-                return new($"Typed the first {at} of {text.Length} characters; the rest was not typed, {UserStopped}.", Typed: check);
+                return $"Typed the first {at} of {text.Length} characters; the rest was not typed, {UserStopped}.";
             if (at > 0 && await WaitWhileUserTypesAsync(ctx, ct).ConfigureAwait(false))
                 ctx.Platform.HostWindow.YieldFocus();
             ctx.Platform.Input.TypeText(text.Substring(at, Math.Min(Chunk, text.Length - at)));
         }
-        return new($"Typed {text.Length} characters.", Typed: check);
+        return $"Typed {text.Length} characters.";
     }
 
     /// <summary>
@@ -631,8 +622,6 @@ public sealed class PressKeysTool : DesktopActionTool
         // Keys a hold step put down, one by one so a release step can let go of any of them.
         var held = new List<(string Key, IDisposable Up)>();
         ctx.Platform.HostWindow.YieldFocus();
-        // Text a "type" step puts in shows somewhere, as type_text's does.
-        var check = TypeCheck.Start(ctx, string.Concat(steps.Where(s => s.Kind == StepKind.Type).Select(s => s.Text)));
         var total = repeat * steps.Count;
         try
         {
@@ -640,7 +629,7 @@ public sealed class PressKeysTool : DesktopActionTool
             {
                 // The user's keys and clicks go nowhere while it presses, but they want the keyboard back.
                 if (i > 0 && UserCameIn(ctx))
-                    return new($"Did {i} of {total} steps; the rest was not done, {UserStopped}.", Typed: check);
+                    return $"Did {i} of {total} steps; the rest was not done, {UserStopped}.";
                 // A series takes a while: typing to the agent that starts meanwhile holds the rest, which
                 // then goes back to the window it was meant for. It went into the user's message.
                 if (i > 0 && await WaitWhileUserTypesAsync(ctx, ct).ConfigureAwait(false))
@@ -650,7 +639,7 @@ public sealed class PressKeysTool : DesktopActionTool
                 {
                     case StepKind.Wait:
                         if (await PauseAsync(TimeSpan.FromSeconds(step.Seconds), ctx, ct).ConfigureAwait(false))
-                            return new($"Did {i + 1} of {total} steps, the last cut short; the rest was not done, {UserStopped}.", Typed: check);
+                            return $"Did {i + 1} of {total} steps, the last cut short; the rest was not done, {UserStopped}.";
                         break;
                     case StepKind.Hold:
                         foreach (var key in step.Keys.Where(k => !held.Exists(h => Same(h.Key, k))))
@@ -671,7 +660,7 @@ public sealed class PressKeysTool : DesktopActionTool
                         // Released on Stop too, so no key is left held down.
                         using (ctx.Platform.Input.HoldKeys(step.Keys))
                             if (await PauseAsync(hold, ctx, ct).ConfigureAwait(false))
-                                return new($"Did {i + 1} of {total} steps, the last let go early; the rest was not done, {UserStopped}.", Typed: check);
+                                return $"Did {i + 1} of {total} steps, the last let go early; the rest was not done, {UserStopped}.";
                         break;
                     default:
                         ctx.Platform.Input.PressKeys(step.Keys);
@@ -688,7 +677,7 @@ public sealed class PressKeysTool : DesktopActionTool
             for (var h = held.Count - 1; h >= 0; h--)
                 held[h].Up.Dispose();
         }
-        return new(Describe(args) + " done.", Typed: check);
+        return Describe(args) + " done.";
     }
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
