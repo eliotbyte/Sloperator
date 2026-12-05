@@ -60,11 +60,11 @@ public sealed record LeftProgram(int Pid, string Name, long Memory, string Comma
         return sb.ToString();
     }
 
-    /// <summary>"6.0 GB", "310 MB", "512 KB".</summary>
+    /// <summary>"6.0 GB", "310 MB", "512 KB": with a point whatever the PC's language (a Russian Windows wrote "6,0 GB").</summary>
     public static string Size(long bytes) => bytes switch
     {
-        >= 1L << 30 => $"{bytes / (double)(1L << 30):0.0} GB",
-        >= 1L << 20 => $"{bytes / (double)(1L << 20):0} MB",
+        >= 1L << 30 => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{bytes / (double)(1L << 30):0.0} GB"),
+        >= 1L << 20 => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{bytes / (double)(1L << 20):0} MB"),
         _ => $"{bytes / 1024} KB",
     };
 }

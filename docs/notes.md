@@ -6016,7 +6016,9 @@ windows, then ends what is still there after 5 s with `Process.Kill`, so an edit
 loses its unsaved work after 5 s. Not in the job: what Windows starts for a command outside it (a file opened
 in a Word already running, Store apps) and programs that break away from their job.
 `ChatProgramsTests` runs a command that leaves one program (`ping` on Windows, `sleep` on Linux) and checks
-the result, the list and Stop; it passed on Linux, and on Windows it has not been run yet.
+the result, the list and Stop. It passed on Linux, and on Windows 10 22H2 (Russian, in a QEMU VM, 2026-12-05)
+in 6 s: `ping` has no window, so it took the 5 s wait and `Process.Kill`. The same run found sizes written
+"6,0 GB" in a Russian Windows, to the model too: `LeftProgram.Size` writes them with a point in any language now.
 
 **In the window** (`MainWindowViewModel.Programs`): over the message box, a chip with the chat's programs
 (every process in its slice, or with its `SLOPERATOR_CHAT`), "3 programs running · 9.4 GB", only while
